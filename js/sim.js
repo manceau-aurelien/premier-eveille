@@ -9,11 +9,11 @@ const Sim = (() => {
   function nouveau(loi = 'recit') {
     S = { v: 1, loi, graine: (Math.random() * 1e9) | 0, jour: 1, h: .04, cycle: 1, quota: { verse: 0, requis: quotaDu(1), fin: JOUR.cycle, rates: 0 }, lieu: 'surface', joue: 0, morts: 0,
       j: { x: 2.2, z: 11.5, a: Math.PI, pv: NIVEAU.pv, mana: 0, eff: { f: 0, a: 0, r: 0, d: 0 }, pts: { f: 0, a: 0, r: 0, d: 0 }, niv: 0, comp: null, ess: 0, gagne: 0, arme: 'mains', armes: ['mains'], pierres: 0, couteaux: 0, jet: 'pierre', onguents: 0, potions: 0, faim: 0, fatigue: 0, saigne: 0, soins: [] },
-      bat: [], proj: { auberge: 0, infirmerie: 0, maison: 0 }, connu: {}, vus: {}, tue: { slime: 0, rat: 0, scarabee: 0 }, gens: [], mo: [], tas: null, prof: 0, etage2: 0 };
-    lieux(); peuple(true); derive(); return S;
+      bat: [], proj: { auberge: 0, infirmerie: 0, maison: 0 }, connu: {}, vus: {}, tue: { slime: 0, rat: 0, scarabee: 0 }, gens: [], nouv: [], mo: [], tas: null, prof: 0, etage2: 0 };
+    lieux(); peuple(true); derive(); Camp.reprend(); return S;
   }
   function lieux() { M.lieux.donjon = M.lieux.donjon || Carte.etage(); M.lieux.surface = Carte.surface(S.bat); M.L = M.lieux[S.lieu]; if (!S.tas) S.tas = M.lieux.donjon.tas.map(() => 3); M.proj = []; }
-  function reprend(o) { S = o; S.j.jet = S.j.jet || 'pierre'; lieux(); for (const m of S.mo) nettoie(m); derive(); }
+  function reprend(o) { S = o; S.j.jet = S.j.jet || 'pierre'; lieux(); for (const m of S.mo) nettoie(m); derive(); Camp.reprend(); }
   const nettoie = m => { m.et = 'calme'; m.tm = 0; m.alerte = 0; m.sonne = 0; };
   /* ce qui se déduit des points */
   function derive() {
@@ -28,7 +28,7 @@ const Sim = (() => {
   }
   function niveau() { const j = S.j, a = j.st.pvm; j.niv++; derive(); j.pv = Math.min(j.st.pvm, j.pv + (j.st.pvm - a) + 30); j.mana = j.st.manam; dit('niveau', { n: j.niv, choix: j.niv === 1 && !j.comp ? propose() : null }); }
   /* les deux compétences qui ressemblent le plus à la façon de se battre */
-  function propose() { const p = S.j.pts, t = Math.max(1, Math.hypot(p.f, p.a, p.r, p.d)); return Object.keys(POUVOIRS).map(k => { const q = POUVOIRS[k].p, l = Math.hypot(...Object.values(q)); let s = 0; for (const c in q) s += p[c] / t * q[c]; return [k, s / l * (l > 1 ? 1.02 : 1)]; }).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); }
+  function propose(p = S.j.pts) { const t = Math.max(1, Math.hypot(p.f, p.a, p.r, p.d)); return Object.keys(POUVOIRS).map(k => { const q = POUVOIRS[k].p, l = Math.hypot(...Object.values(q)); let s = 0; for (const c in q) s += p[c] / t * q[c]; return [k, s / l * (l > 1 ? 1.02 : 1)]; }).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); }
   function choisit(k) { S.j.comp = { k, n: 1, e: 0 }; S.j.mana = S.j.st.manam; dit('competence', { k }); }
   function maitrise(q) { const c = S.j.comp; if (!c) return; c.e += q; const but = 22 * 1.8 ** (c.n - 1); if (c.e >= but && c.n < 5) { c.e -= but; c.n++; dit('maitrise', { k: c.k, n: c.n }); } }
 
@@ -54,13 +54,13 @@ const Sim = (() => {
   /* ---------- le temps ---------- */
   const affame = v => { const j = S.j; if (!!j.faim === !!v) return; j.faim = v ? 1 : 0; derive(); if (v) dit('faim'); };
   function aube(dormi) {
-    const j = S.j; S.jour++; S.h = 0; M.nuitDite = 0; j.fatigue = dormi ? 0 : 1; j.soins = []; if (dormi) { const s = j.st; j.pv = Math.min(s.pvm, j.pv + (55 + 9 * s.r) * NIVEAU.bonus ** j.niv * (lit() ? 1.6 : 1)); j.saigne = 0; j.mana = s.manam; } derive(); Camp.nuit(); affame(1);
+    const j = S.j; Camp.finDuJour(); S.jour++; S.h = 0; M.nuitDite = 0; j.fatigue = dormi ? 0 : 1; j.soins = []; if (dormi) { const s = j.st; j.pv = Math.min(s.pvm, j.pv + (55 + 9 * s.r) * NIVEAU.bonus ** j.niv * (lit() ? 1.6 : 1)); j.saigne = 0; j.mana = s.manam; } derive(); Camp.nuit(); affame(1);
     if (S.jour > S.quota.fin) jugement(); peuple(false); dit('aube', { jour: S.jour, dormi });
   }
   const lit = () => S.bat.some(b => b.t === 'infirmerie');
   function jugement() {
-    const q = S.quota, ok = q.verse >= q.requis; if (ok) { S.cycle++; q.reussis = (q.reussis || 0) + 1; const n = q.requis; q.verse = 0; q.requis = n * 10; q.fin += JOUR.cycle; Camp.arrivee(); dit('quota', { ok, requis: q.requis }); }
-    else { q.rates++; q.verse = 0; q.requis *= 2; q.fin += JOUR.cycle; dit('quota', { ok, requis: q.requis }); let id = 1; for (const m of S.mo) id = Math.max(id, m.id + 1); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, r = 9 + (i % 3) * 1.6, t = i < 6 + Math.min(3, S.cycle) ? 'rat' : 'slime'; S.mo.push({ id: id++, t, zo: 0, surf: 1, x: Math.cos(a) * r, z: Math.sin(a) * r, hx: Math.cos(a) * r, hz: Math.sin(a) * r, a: 0, pv: MONSTRES[t].pv, et: 'calme', tm: 1.2 + i * .1, al: Math.random(), me: -1 }); } }
+    const q = S.quota, ok = q.verse >= q.requis; if (ok) { S.cycle++; q.reussis = (q.reussis || 0) + 1; const n = q.requis; q.verse = 0; q.moi = 0; q.requis = n * 10; q.fin += JOUR.cycle; Camp.arrivee(); dit('quota', { ok, requis: q.requis }); }
+    else { q.rates++; q.verse = 0; q.moi = 0; q.requis *= 2; q.fin += JOUR.cycle; dit('quota', { ok, requis: q.requis }); let id = 1; for (const m of S.mo) id = Math.max(id, m.id + 1); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, r = 9 + (i % 3) * 1.6, t = i < 6 + Math.min(3, S.cycle) ? 'rat' : 'slime'; S.mo.push({ id: id++, t, zo: 0, surf: 1, x: Math.cos(a) * r, z: Math.sin(a) * r, hx: Math.cos(a) * r, hz: Math.sin(a) * r, a: 0, pv: MONSTRES[t].pv, et: 'calme', tm: 1.2 + i * .1, al: Math.random(), me: -1 }); } }
   }
 
   /* ---------- blesser, soigner, mourir ---------- */
@@ -75,20 +75,25 @@ const Sim = (() => {
   const paie = n => { if (S.j.ess < n) { dit('pauvre', { n }); return false; } S.j.ess -= n; dit('paye', { n }); return true; };
   const gagne = (n, x, z, m) => { S.j.ess += n; S.j.gagne += n; dit('essence', { n, x, z, m }); };
 
-  /* un coup sur un monstre. o : { eff, noyau, perce, contondant, dos, k (outil) } */
+  /* un coup sur un monstre. o : { eff, noyau, perce, contondant, dos, k (outil), perso (celui des dix qui frappe, sinon Elias), crit, loin (hors de vue : rien à montrer) } */
   function blesse(m, q, o) {
-    if (m.pv <= 0) return; const D = MONSTRES[m.t], j = S.j; let vital = false, ric = false;
+    if (m.pv <= 0) return; const D = MONSTRES[m.t], j = S.j, P = o.perso || j, crit = o.perso ? o.crit || .05 : j.st.crit; let vital = false, ric = false;
     if (o.vital) vital = true;
     if (m.t === 'slime') { if (o.noyauT) { vital = true; if (o.k === 'mains' && j.pts.f < 1) { vital = false; } } }
-    else if (m.t === 'rat') { if (!vital && (m.sonne > 0 || m.et === 'recup' || (o.dir !== undefined && Math.abs(ecart(o.dir, m.a)) < 1.0)) && Math.random() < .35 + j.st.crit * 2.2) vital = true; else if (!vital && Math.random() < j.st.crit) vital = true; }
+    else if (m.t === 'rat') { if (!vital && (m.sonne > 0 || m.et === 'recup' || (o.dir !== undefined && Math.abs(ecart(o.dir, m.a)) < 1.0)) && Math.random() < .35 + crit * 2.2) vital = true; else if (!vital && Math.random() < crit) vital = true; }
     else if (!o.perce) { const ventre = m.sonne > 0 || m.et === 'cabre'; if (ventre) { vital = true; } else { const c = o.contondant || 0; q *= .05 + c * .62; ric = !c; } }
-    if (vital) q *= m.t === 'scarabee' ? 1.35 : o.noyau || 2; m.pv -= q; m.vu = 1; const mort = m.pv <= 0; dit('coup', { m: m.id, mt: m.t, x: m.x, z: m.z, q, vital, ric, mort, k: o.k, dx: m.x - j.x, dz: m.z - j.z }); alerte(m);
+    if (vital) q *= m.t === 'scarabee' ? 1.35 : o.noyau || 2; (m.deg = m.deg || {})[o.perso ? P.k : 'elias'] = ((m.deg || {})[o.perso ? P.k : 'elias'] || 0) + Math.min(q, m.pv); m.pv -= q; m.vu = 1; const mort = m.pv <= 0; if (!o.loin) { dit('coup', { m: m.id, mt: m.t, x: m.x, z: m.z, q, vital, ric, mort, k: o.k, perso: o.perso ? P.k : 0, dx: m.x - P.x, dz: m.z - P.z }); alerte(m); }
     if (!o.perso && o.eff) { for (const s in o.eff) effort(s, o.eff[s] * (ric ? .55 : 1)); if (vital && o.legere !== undefined) effort('d', .55); if (vital && o.jet) effort('d', .8); }
-    if (mort) tue(m, o); else if (o.rec) { const l = Math.hypot(m.x - j.x, m.z - j.z) || 1, k = o.rec / (m.t === 'scarabee' ? 9 : m.t === 'slime' ? 2.6 : 2); m.px = (m.x - j.x) / l * k; m.pz = (m.z - j.z) / l * k; if (m.t === 'rat' && (q > 4.5 || vital) && m.et !== 'bond') { m.et = 'recup'; m.tm = .3; } if (m.t === 'slime' && m.et === 'arme') { m.et = 'approche'; m.tm = .5; } }
+    if (mort) tue(m, o); else if (o.rec) { if (o.loin) return; const l = Math.hypot(m.x - P.x, m.z - P.z) || 1, k = o.rec / (m.t === 'scarabee' ? 9 : m.t === 'slime' ? 2.6 : 2); m.px = (m.x - P.x) / l * k; m.pz = (m.z - P.z) / l * k; if (m.t === 'rat' && (q > 4.5 || vital) && m.et !== 'bond') { m.et = 'recup'; m.tm = .3; } if (m.t === 'slime' && m.et === 'arme') { m.et = 'approche'; m.tm = .5; } }
   }
   function tue(m, o = {}) {
-    const D = MONSTRES[m.t]; m.pv = 0; const i = S.mo.indexOf(m); if (i >= 0) S.mo.splice(i, 1); S.tue[m.t]++; const nouv = !S.connu[m.t]; S.connu[m.t] = 1; dit('tue', { m: m.id, mt: m.t, x: m.x, z: m.z, nouv, premier: m.premier }); let pj = D.ess; if (o.perso) { pj = 0; o.perso.ess += D.ess; o.perso.rec = (o.perso.rec || 0) + D.ess; } else if (m.part) { pj = Math.max(1, Math.round(D.ess * .6)); } if (pj) gagne(pj, m.x, m.z, m.t);
-    if (m.dome) { let n = 0; for (const s of S.mo) if (s.pl && s.dome && dist(s, m) < 6.5 && n < 3 && Math.random() < .55) { s.pl = 2; s.tm = .5 + Math.random() * 1.4 + n * .3; n++; } if (n) dit('plafond', { x: m.x, z: m.z }); }
+    const D = MONSTRES[m.t]; m.pv = 0; const i = S.mo.indexOf(m); if (i >= 0) S.mo.splice(i, 1); (o.perso ? o.perso.tue : S.tue)[m.t]++; const nouv = !S.connu[m.t]; S.connu[m.t] = 1; if (!o.loin) dit('tue', { m: m.id, mt: m.t, x: m.x, z: m.z, nouv, premier: m.premier, perso: o.perso ? o.perso.k : 0 }); partage(m, o.perso ? o.perso.k : 'elias', o.loin);
+    if (m.dome) { let n = 0; for (const s of S.mo) if (s.pl && s.dome && dist(s, m) < 6.5 && n < 3 && Math.random() < .55) { s.pl = o.loin ? 0 : 2; s.tm = .5 + Math.random() * 1.4 + n * .3; n++; } if (n && !o.loin) dit('plafond', { x: m.x, z: m.z }); return n; }
+  }
+  /* guide A.1.2 : l'Essence se partage selon ce que chacun a fait, plus un petit bonus pour qui achève. Ceux qui sont à terre n'ont rien (A.1.4) */
+  function partage(m, exec, loin) {
+    const E = MONSTRES[m.t].ess, deg = m.deg || {}; let L = Object.keys(deg).filter(k => { if (k === 'elias') return !M.fin; const g = Camp.de(k); return g && g.vivant && !(g.terre > 0); }); if (!L.length) L = [exec]; const tot = L.reduce((a, k) => a + (deg[k] || 1), 0), P = L.map(k => { const v = E * (.9 * (deg[k] || 1) / tot + (k === exec ? .1 : 0)); return { k, n: Math.floor(v), r: v % 1 }; }).sort((a, b) => b.r - a.r); let reste = E - P.reduce((a, p) => a + p.n, 0);
+    for (let i = 0; reste > 0; i++, reste--) P[i % P.length].n++; for (const p of P) if (p.n) { if (p.k === 'elias') gagne(p.n, m.x, m.z, m.t); else Camp.recoit(Camp.de(p.k), p.n, m, loin); }
   }
   /* la meute et la grappe réagissent (guide C.2) */
   function alerte(m) { if (m.et === 'calme' || m.et === 'guet') { m.et = 'approche'; m.tm = .1; } m.al2 = 12; for (const s of S.mo) if (s !== m && s.et === 'calme' && !s.pl && ((m.t === 'rat' && s.me === m.me) || (m.t === 'slime' && s.t === 'slime' && dist(s, m) < 3.6 && m.z < -34))) { s.et = 'approche'; s.tm = Math.random() * .4; s.al2 = 10; } }
@@ -151,10 +156,10 @@ const Sim = (() => {
       if (p.fini) continue; const J = p.k === 'oeil' ? { b: 9, eff: { d: 1.4 }, sc: { d: .2 }, noyau: 2.4, r: .3 } : JETS[p.k], v = Math.hypot(p.vx, p.vz), n = Math.ceil(v * dt / .2);
       for (let i = 0; i < n && !p.fini; i++) {
         const q = dt / n; p.x += p.vx * q; p.z += p.vz * q; p.d += v * q; p.y = mel(1.3, .3, borne(p.d / p.max, 0, 1) ** 2);
-        for (const m of S.mo) { if (m.pl === 1 || !memeLieu(m) || (p.T && p.T.has(m.id))) continue; const D = MONSTRES[m.t], d = Math.hypot(m.x - p.x, m.z - p.z); if (d > D.r * .92 + J.r) continue; const l = Math.hypot(p.vx, p.vz), ux = p.vx / l, uz = p.vz / l, o = { eff: p.perso ? null : J.eff, noyau: J.noyau, contondant: J.contondant, jet: 1, rec: 3, k: p.k, dir: angle(ux, uz), perso: p.perso }; if (m.t === 'slime') { const [nx, nz] = noyau(m); o.noyauT = Math.abs((nx - p.x) * uz - (nz - p.z) * ux) < j.st.marge + .05 + J.r; } if (p.k === 'oeil') { o.perce = 1; o.vital = m.t !== 'slime' || true; maitrise(1.5); (p.T = p.T || new Set()).add(m.id); } let b = J.b * (p.pui || 1); if (!p.perso) for (const s in J.sc) b *= 1 + J.sc[s] * j.st[s]; blesse(m, b, o); if (p.k !== 'oeil') { p.fini = 1; p.sol = 1; } break; }
+        for (const m of S.mo) { if (p.vis || m.pl === 1 || !memeLieu(m) || (p.T && p.T.has(m.id))) continue; const D = MONSTRES[m.t], d = Math.hypot(m.x - p.x, m.z - p.z); if (d > D.r * .92 + J.r) continue; const l = Math.hypot(p.vx, p.vz), ux = p.vx / l, uz = p.vz / l, o = { eff: p.perso ? null : J.eff, noyau: J.noyau, contondant: J.contondant, jet: 1, rec: 3, k: p.k, dir: angle(ux, uz), perso: p.perso }; if (m.t === 'slime') { const [nx, nz] = noyau(m); o.noyauT = Math.abs((nx - p.x) * uz - (nz - p.z) * ux) < j.st.marge + .05 + J.r; } if (p.k === 'oeil') { o.perce = 1; o.vital = m.t !== 'slime' || true; maitrise(1.5); (p.T = p.T || new Set()).add(m.id); } let b = J.b * (p.pui || 1); if (!p.perso) for (const s in J.sc) b *= 1 + J.sc[s] * j.st[s]; blesse(m, b, o); if (p.k !== 'oeil') { p.fini = 1; p.sol = 1; } break; }
         if (!p.fini && (p.d >= p.max || L.dm(p.x, p.z) < .05 || (p.k !== 'oeil' && L.d(p.x, p.z) < .02))) { p.fini = 1; p.sol = 1; dit('impact', { k: p.k, x: p.x, z: p.z }); }
       }
-      if (p.fini && !p.perso && p.k !== 'oeil' && Math.random() < (p.k === 'couteau' ? .92 : .7)) { const q = { x: p.x - p.vx * .02, z: p.z - p.vz * .02 }; M.ramasse = M.ramasse || []; M.ramasse.push({ k: p.k, x: q.x, z: q.z, t: S.joue, l: S.lieu }); }
+      if (p.fini && !p.perso && p.k !== 'oeil' && !p.vis && Math.random() < (p.k === 'couteau' ? .92 : .7)) { const q = { x: p.x - p.vx * .02, z: p.z - p.vz * .02 }; M.ramasse = M.ramasse || []; M.ramasse.push({ k: p.k, x: q.x, z: q.z, t: S.joue, l: S.lieu }); }
     } M.proj = M.proj.filter(p => !p.fini);
     if (M.ramasse) { M.ramasse = M.ramasse.filter(r => { if (r.l !== S.lieu) return S.joue - r.t < 90; const c = r.k === 'couteau' ? 'couteaux' : 'pierres'; if (S.joue - r.t > .45 && Math.hypot(r.x - j.x, r.z - j.z) < 1.05 && j[c] < JETS[r.k].max) { j[c]++; dit('ramasse', { k: r.k, x: r.x, z: r.z }); return false; } return S.joue - r.t < 90; }); if (M.ramasse.length > 60) M.ramasse.shift(); }
   }
@@ -171,8 +176,8 @@ const Sim = (() => {
   }
 
   /* ---------- les monstres ---------- */
-  function cibleDe(m) { let c = S.j, d = dist(m, S.j); if (M.fin) d = 99; for (const g of M.allies || []) if (g.pv > 0) { const e = dist(m, g) * (g.appel ? .75 : 1.05); if (e < d) { d = e; c = g; } } return [c, d]; }
-  function mord(m, c, q, o) { if (c === S.j) { if (S.j.iv > 0) { juste(m); return false; } subit(q, m, o); return true; } Camp.blesseAllie(c, q, m); return true; }
+  function cibleDe(m) { let c = S.j, d = dist(m, S.j); if (M.fin || M.fantome) d = 99; for (const g of M.allies || []) if (g.pv > 0) { const e = dist(m, g) * (g.appel ? .75 : 1.05); if (e < d) { d = e; c = g; } } return [c, d]; }
+  function mord(m, c, q, o) { if (c === S.j) { if (S.j.iv > 0) { juste(m); return false; } subit(q, m, o); return true; } return Camp.blesseAllie(c, q, m); }
   /* esquive juste : passer à travers une attaque qui aurait touché */
   function juste(m) { const j = S.j; if (j.esq > 0 && !j.juste) { j.juste = 1; effort('a', 3.4); j.cdE = Math.min(j.cdE, .12); dit('juste', { x: j.x, z: j.z }); } }
   function monstres(dt) {
@@ -181,7 +186,7 @@ const Sim = (() => {
       if (!memeLieu(m)) continue; const ddx = m.x - j.x, ddz = m.z - j.z; if (Math.abs(ddx) > 30 || Math.abs(ddz) > 30) { if (m.et !== 'calme') { nettoie(m); } continue; }
       const D = MONSTRES[m.t], [c, d] = cibleDe(m), dir = angle(c.x - m.x, c.z - m.z); m.tm -= dt; m.sonne = Math.max(0, (m.sonne || 0) - dt); m.bl = Math.max(0, (m.bl || 0) - dt);
       if (m.px || m.pz) { L.bouge(m, m.px * dt, m.pz * dt, D.r * .7); const f = Math.exp(-dt * 7); m.px *= f; m.pz *= f; if (Math.abs(m.px) + Math.abs(m.pz) < .05) m.px = m.pz = 0; }
-      if (m.pl === 1) continue; if (m.pl === 2) { if (m.tm <= 0) { m.pl = 3; m.tm = .62; const p = Math.random() < .6 ? .32 : 0; m.x = mel(m.x, j.x + j.mvx * 18, p); m.z = mel(m.z, j.z + j.mvz * 18, p); if (L.d(m.x, m.z) < .5) { m.x = m.hx; m.z = m.hz; } dit('chute', { x: m.x, z: m.z, m: m.id }); } continue; } if (m.pl === 3) { if (m.tm <= 0) { m.pl = 0; m.et = 'approche'; m.tm = .7; m.al2 = 14; dit('splash', { x: m.x, z: m.z, r: 1 }); if (d < 1.15) mord(m, c, 7, { k: 'acide', er: .5 }); } continue; }
+      if (m.pl === 1) continue; if (m.pl === 2) { if (m.tm <= 0) { m.pl = 3; m.tm = .62; const p = Math.random() < .6 ? .32 : 0; m.x = mel(m.x, c.x + (c === j ? j.mvx * 18 : 0), p); m.z = mel(m.z, c.z + (c === j ? j.mvz * 18 : 0), p); if (L.d(m.x, m.z) < .5) { m.x = m.hx; m.z = m.hz; } dit('chute', { x: m.x, z: m.z, m: m.id }); } continue; } if (m.pl === 3) { if (m.tm <= 0) { m.pl = 0; m.et = 'approche'; m.tm = .7; m.al2 = 14; dit('splash', { x: m.x, z: m.z, r: 1 }); if (d < 1.15) mord(m, c, 7, { k: 'acide', er: .5 }); } continue; }
       if (m.et !== 'calme') actifs++; if (m.sonne > 0) { m.v = 0; continue; }
       (m.t === 'slime' ? slime : m.t === 'rat' ? rat : scarabee)(m, D, c, d, dir, dt, pris); if (m.t === 'rat' && m.et === 'arme' && m.neuf) { m.neuf = 0; pris++; }
       // ils ne se montent pas les uns sur les autres
@@ -191,7 +196,7 @@ const Sim = (() => {
   const tourne = (m, a, dt, v) => { m.a += borne(ecart(a, m.a), -v * dt, v * dt); };
   function marche(m, a, v, dt) { const D = MONSTRES[m.t]; m.v = M.L.bouge(m, Math.sin(a) * v * dt, Math.cos(a) * v * dt, D.r * .72) / Math.max(dt, .001); }
   /* direction de poursuite : tout droit si on voit, sinon par le champ de distances */
-  function suivre(m, c, dir) { if (M.L.libre(m.x, m.z, c.x, c.z, .22)) return dir; const v = M.L.vers(m.x, m.z); return v ? angle(v[0], v[1]) : dir; }
+  function suivre(m, c, dir) { if (c !== S.j || M.L.libre(m.x, m.z, c.x, c.z, .22)) return dir; const v = M.L.vers(m.x, m.z); return v ? angle(v[0], v[1]) : dir; }
   const voit = (m, c, d, sens) => d < sens && M.L.libre(m.x, m.z, c.x, c.z, .02, M.L.mur);
   const rode = (m, dt, v, R) => { if (m.tm <= 0) { m.tm = alea(1.2, 4.5); m.va = Math.random() < .45 ? 0 : v; const r = Math.hypot(m.hx - m.x, m.hz - m.z); m.da = r > R ? angle(m.hx - m.x, m.hz - m.z) : alea(6.28); } if (m.va) { tourne(m, m.da, dt, 2.4); marche(m, m.a, m.va, dt); if (m.v < m.va * .3) m.tm = Math.min(m.tm, .1); } else m.v = 0; };
   function slime(m, D, c, d, dir, dt) {
@@ -251,7 +256,7 @@ const Sim = (() => {
   /* ---------- le Module, la Cabane ---------- */
   function construit(t, x, z) { if (!libreChantier(t, x, z)) return false; if (t === 'cabane') { if (!paie(BATIMENTS.cabane.prix)) return false; } else { if (S.proj[t] < BATIMENTS[t].prix) return false; S.proj[t] = 0; } const b = { t, x, z, niv: 1, j: S.jour }; S.bat.push(b); Carte.batis(M.lieux.surface, S.bat); const j = S.j; dit('bati', { b }); if (S.lieu === 'surface' && M.L.d(j.x, j.z) < RAYON) for (let i = 0; i < 60 && M.L.d(j.x, j.z) < RAYON + .1; i++) { const [gx, gz] = M.L.grad(j.x, j.z); j.x += gx * .15; j.z += gz * .15; } return true; }
   function libreChantier(t, x, z) { const [a, c] = Carte.EMPRISE[t]; if (Math.hypot(x, z) > Carte.CHANTIER) return false; if (Math.abs(x) < a + 5.2 && Math.abs(z) < c + 5.6) return false; if (Math.abs(x) < a + 2 && z < 0) return false; return S.bat.every(b => { const [p, q] = Carte.EMPRISE[b.t]; return Math.abs(b.x - x) > a + p + .4 || Math.abs(b.z - z) > c + q + 1.1; }); }
-  function verse(ou, n) { const j = S.j; n = Math.min(n, j.ess, ou === 'quota' ? S.quota.requis - S.quota.verse : BATIMENTS[ou].prix - S.proj[ou]); if (n <= 0) return 0; j.ess -= n; if (ou === 'quota') S.quota.verse += n; else S.proj[ou] += n; dit('verse', { ou, n, plein: ou === 'quota' ? S.quota.verse >= S.quota.requis : S.proj[ou] >= BATIMENTS[ou].prix }); return n; }
+  function verse(ou, n) { const j = S.j; n = Math.min(n, j.ess, ou === 'quota' ? S.quota.requis - S.quota.verse : BATIMENTS[ou].prix - S.proj[ou]); if (n <= 0) return 0; j.ess -= n; if (ou === 'quota') { S.quota.verse += n; S.quota.moi = (S.quota.moi || 0) + n; } else S.proj[ou] += n; dit('verse', { ou, n, plein: ou === 'quota' ? S.quota.verse >= S.quota.requis : S.proj[ou] >= BATIMENTS[ou].prix }); return n; }
   function achete(k) {
     const j = S.j; if (k === 'repas') return mange(); if (k === 'onguent') { if (j.onguents >= SOIN.maxOnguents) { dit('trop'); return false; } if (!paie(PRIX.onguent)) return false; j.onguents++; dit('achat', { k }); return true; } if (k === 'potion') { if (j.potions >= SOIN.maxPotions) { dit('trop'); return false; } if (!paie(PRIX.potion)) return false; j.potions++; dit('achat', { k }); return true; }
     if (k === 'couteau') { if (j.couteaux >= JETS.couteau.max) { dit('trop'); return false; } if (!paie(5)) return false; j.couteaux = JETS.couteau.max; j.jet = 'couteau'; dit('achat', { k }); return true; } if (k === 'cabane2') { const b = S.bat.find(b => b.t === 'cabane' && b.niv === 1); if (!b || !paie(PRIX.cabane2)) return false; b.niv = 2; Carte.batis(M.lieux.surface, S.bat); dit('bati', { b, niv: 2 }); return true; }
@@ -263,35 +268,5 @@ const Sim = (() => {
   function prendStalagmite() { const j = S.j; if (j.armes.includes('stalagmite') || j.armes.includes('masse')) return; j.armes.push('stalagmite'); prend('stalagmite'); dit('achat', { k: 'stalagmite' }); }
   function dort() { if (M.fin) return; aube(true); }
   /* loi du récit : on revient à l'aube enregistrée */
-  return { nouveau, reprend, derive, pas, effort, niveau, propose, choisit, maitrise, peuple, aube, dort, subit, blesse, tue, soigne, mange, construit, libreChantier, verse, achete, prend, suivante, ramasseTas, prendStalagmite, cadence, puissance, leger, armeDe, noyau, va, gagne, pointsTot, memeLieu, jugement, marche, tourne, suivre };
-})();
-
-/* ---------- le camp et les dix ---------- */
-const Camp = (() => {
-  const PLACES = i => { const a = -.9 + i * .2, r = 8.2 + (i % 2) * 1.5; return [Math.sin(a) * r, Math.cos(a) * r]; };
-  function arrivee() { if (S.gens.length) return; Object.keys(DIX).forEach((k, i) => { const [x, z] = PLACES(i); S.gens.push({ k, x, z, hx: x, hz: z, a: Math.atan2(-x * .5, 9) + (i % 3 - 1) * .5, pv: 100, pts: { f: 0, a: 0, r: 0, d: 0 }, e: 0, ess: 0, abri: 0, arme: 0, blesse: 0, suit: 0, parle: 0, vivant: 1 }); }); dit('arrivee'); }
-  const pts = g => g.pts.f + g.pts.a + g.pts.r + g.pts.d;
-  /* chaque nuit : ceux qui ont un toit et une arme ont travaillé la zone 1 et versent leur récolte */
-  function nuit() {
-    let tot = 0; const B = []; for (const g of S.gens) { if (!g.vivant) continue; g.pv = Math.min(100, g.pv + (S.bat.some(b => b.t === 'infirmerie') ? 100 : 40)); if (g.blesse > 0) { g.blesse--; continue; } if (!g.arme || !g.abri || g.suit) { if (g.rec) { B.push([g.k, g.rec]); g.rec = 0; } continue; } const D = DIX[g.k], q = Math.round((5 + pts(g) * 3.2) * D.k * (.8 + Math.random() * .5)); if (!q) continue; tot += q; B.push([g.k, q]); progresse(g, 5 + q * .55); if (Math.random() < .1 - pts(g) * .008 && !S.bat.some(b => b.t === 'infirmerie')) { g.blesse = 1; dit('blesseAllie', { k: g.k }); } }
-    if (B.length) { const l = S.quota.requis - S.quota.verse, v = Math.min(l, Math.round(tot)); S.quota.verse += v; S.j.ess += tot - v; dit('recolte', { B, tot }); }
-  }
-  function progresse(g, e) { g.e += e; const D = DIX[g.k]; while (g.e >= coutPoint(pts(g) * .8) && pts(g) < 30) { g.e -= coutPoint(pts(g) * .8); const s = Math.random() < .62 ? D.st : 'fard'[(Math.random() * 4) | 0]; g.pts[s]++; dit('pointAllie', { k: g.k, s, n: g.pts[s] }); } }
-  const de = k => S.gens.find(g => g.k === k);
-  /* un toit pour chacun : les filles d'un côté, les garçons de l'autre (roman, jour 10) */
-  function terrain(k) { const e = 'maya romy sarah'.includes(k) ? 1 : -1; for (const r of [18.2, 15, 20.5, 12]) for (let i = 0; i < 22; i++) { const a = e * (.35 + i * .115), x = Math.round(Math.sin(a) * r * 2) / 2, z = Math.round(Math.cos(a) * r * 2) / 2; if (Sim.libreChantier('cabane', x, z)) return [x, z]; } return null; }
-  function offre(k, quoi) { const g = de(k), prix = quoi === 'abri' ? 10 : 5; if (!g || g[quoi] || S.j.ess < prix) return false; if (quoi === 'abri') { const p = terrain(k); if (!p) return false; S.bat.push({ t: 'cabane', x: p[0], z: p[1], niv: 1, j: S.jour, pour: k }); Carte.batis(M.lieux.surface, S.bat); g.hx = p[0] * .8; g.hz = p[1] * .8; } S.j.ess -= prix; g[quoi] = 1; dit('offre', { k, quoi }); return true; }
-  function invite(k) { const g = de(k); if (!g || !g.arme || g.blesse) return false; if (g.suit) { g.suit = 0; g.x = g.hx; g.z = g.hz; dit('reste', { k }); return true; } if (S.gens.filter(q => q.suit).length >= 2) { dit('tropdemonde'); return false; } g.suit = 1; g.pv = Math.max(g.pv, 60); dit('vient', { k }); return true; }
-  function suit(x, z) { let i = 0; for (const g of S.gens) if (g.suit && g.vivant) { g.x = x + (i ? -.9 : .9); g.z = z + (S.lieu === 'donjon' ? .9 : -.6); g.et = null; i++; } }
-  function blesseAllie(g, q, m) { if (!g.pv || g.pv <= 0) return; const r = q / (1 + .13 * g.pts.r); g.pv -= r; progresse(g, r * .22); dit('toucheAllie', { k: g.k, x: g.x, z: g.z, q: r }); if (g.pv <= 0) { g.pv = 0; g.suit = 0; g.blesse = 2; g.x = g.hx; g.z = g.hz; dit('tombe', { k: g.k }); } }
-  /* compagnons : ils suivent, frappent ce qui menace, reculent quand ils saignent */
-  function pas(dt) {
-    M.allies = S.gens.filter(g => g.suit && g.vivant && g.pv > 0); const j = S.j, L = M.L; M.allies.forEach((g, i) => {
-      const D = DIX[g.k], loin = D.st === 'd', por = loin ? 8 : 1.6; let c = null, b = 7.5; for (const m of S.mo) { if (m.et === 'calme' || m.pl || !Sim.memeLieu(m)) continue; const d = dist(m, g) * (g.ci === m.id ? .55 : 1); if (d < b && dist(m, j) < 10 && L.libre(g.x, g.z, m.x, m.z, .05, L.mur)) { b = d; c = m; } } g.ci = c ? c.id : 0; if (c) b = dist(c, g);/* on finit ce qu'on a commencé */ g.cd = Math.max(0, (g.cd || 0) - dt); g.gt = Math.max(0, (g.gt || 0) - dt); let a = null, v = VITESSE * (1 + .05 * g.pts.a);
-      if (c && g.pv > 25) { const d = b - MONSTRES[c.t].r, dir = angle(c.x - g.x, c.z - g.z); if (d > por) a = dir; else if (loin && d < 3) a = dir + Math.PI; else { Sim.tourne(g, dir, dt, 12); if (g.cd <= 0) { g.cd = loin ? 1.5 : 1.0; g.gt = .4; dit('coupAllie', { k: g.k }); const q = (2.3 + g.pts.f * .5 + g.pts.d * .4 + g.pts.a * .3) * D.k * (loin ? 1.1 : 1); c.part = 1; Sim.blesse(c, q, { perso: g, k: 'allie', noyauT: Math.random() < .35 + .08 * g.pts.d, noyau: 2.2, contondant: g.k === 'arthur' || g.k === 'jax' ? .6 : 0, rec: 2 }); progresse(g, .55); } } }
-      else { const cx = j.x - Math.sin(j.a) * 1.5 + Math.cos(j.a) * (i ? -1.1 : 1.1), cz = j.z - Math.cos(j.a) * 1.5 - Math.sin(j.a) * (i ? -1.1 : 1.1), d = Math.hypot(cx - g.x, cz - g.z), dj = dist(g, j); if (dj > 16) { g.x = j.x; g.z = j.z + .5; } if (d > (g.mv ? .7 : 1.6)) { a = L.libre(g.x, g.z, cx, cz, .2) ? angle(cx - g.x, cz - g.z) : (() => { const q = L.vers(g.x, g.z); return q ? angle(q[0], q[1]) : angle(j.x - g.x, j.z - g.z); })(); v *= borne(d / 2.2, .55, 1.25); } }
-      g.mv = a !== null; if (a !== null) { Sim.tourne(g, a, dt, 12); g.v = L.bouge(g, Math.sin(a) * v * dt, Math.cos(a) * v * dt, .32) / Math.max(dt, .001); } else g.v = 0; for (const h of M.allies) if (h !== g) { const e = dist(g, h); if (e < .8 && e > .01) L.bouge(g, (g.x - h.x) / e * (.8 - e) * .3, (g.z - h.z) / e * (.8 - e) * .3, .32); }
-    });
-  }
-  return { arrivee, nuit, offre, invite, suit, pas, blesseAllie, de, pts, progresse };
+  return { nouveau, reprend, derive, pas, effort, niveau, propose, choisit, maitrise, peuple, aube, dort, subit, blesse, tue, soigne, mange, construit, libreChantier, verse, achete, prend, suivante, ramasseTas, prendStalagmite, cadence, puissance, leger, armeDe, noyau, va, gagne, pointsTot, memeLieu, jugement, marche, tourne, suivre, nettoie };
 })();
