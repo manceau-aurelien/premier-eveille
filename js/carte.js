@@ -113,17 +113,33 @@ const Carte = (() => {
   }
 
   /* ---------- la surface ---------- */
+  /* l'intérieur des bâtiments, en mètres autour de leur centre (x vers la droite, z vers la porte ; seule source, lue aussi par Blender).
+     m : meubles [x, z, demi-largeur, demi-profondeur, à partir du niveau] ; p : places { k (sorte), x, z, a (regard), ax, az (d'où l'on y accède), y (hauteur), n (à partir du niveau) } ; i : ce qu'on touche { k, x, z, r, n } */
+  const banc = (s, z, a) => [-.95, 0, .95].map(d => ({ k: 'banc', x: s * 2.45 + d, z, a, ax: s * .5, az: z })), tab = (x, z) => [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + .78; return { k: 'banc', x: x + Math.sin(a) * .95, z: z + Math.cos(a) * .95, a: a + Math.PI, ax: x + Math.sin(a) * 1.35, az: z + Math.cos(a) * 1.35, n: 3 }; });
+  const PLANS = {
+    auberge: { a: 4.6, b: 3.2, pp: .95, m: [[-2.45, 1.25, 1.45, .42], [2.45, 1.25, 1.45, .42], [-2.45, .42, 1.45, .15], [2.45, .42, 1.45, .15], [-2.45, 2.08, 1.45, .15], [2.45, 2.08, 1.45, .15], [2.75, -2.05, 1.45, .28], [-4.15, -.95, .4, .8], [-3.9, -2.7, .55, .4, 2], [-1.7, -1.45, .5, .5, 3]], p: [...banc(-1, .42, 0), ...banc(1, .42, 0), ...banc(-1, 2.08, Math.PI), ...banc(1, 2.08, Math.PI), ...tab(-1.7, -1.45), { k: 'poste', x: 2.4, z: -2.7, a: 0, ax: .9, az: -2.6 }], i: [{ k: 'comptoir', x: 2.3, z: -1.4, r: 1.7 }] },
+    infirmerie: { a: 3.2, b: 2.6, pp: .9, m: [[-2.05, -1.35, .5, 1.02], [0, -1.35, .5, 1.02], [2.05, -1.35, .5, 1.02], [2.65, 1.55, .34, .36], [-2.7, 1.75, .3, .4], [-2.92, .45, .2, .6], [2.9, .3, .18, .3, 3]], p: [-2.05, 0, 2.05].map(x => ({ k: 'lit', x, z: -.2, a: 0, ax: x, az: .15, y: .62 })).concat([{ k: 'poste', x: -1.02, z: -.9, a: -1.57, ax: -1.02, az: 0 }]), i: [{ k: 'diagnostic', x: 2.0, z: 1.5, r: 1.2 }, { k: 'bassin', x: -2.1, z: 1.75, r: 1.0 }, { k: 'armoire', x: -2.35, z: .45, r: 1.0 }, { k: 'ames', x: 2.4, z: .35, r: 1.0, n: 3 }] },
+    maison: { a: 2.5, b: 2.2, pp: .7, m: [[-1.35, -1.35, .55, .4], [1.8, -.85, .42, 1.1], [-2.05, .55, .25, .5]], p: [{ k: 'chaise', x: -1.35, z: -.55, a: Math.PI, ax: -.6, az: -.3 }], i: [{ k: 'tableM', x: -1.0, z: -.6, r: 1.1 }, { k: 'monter', x: 1.6, z: .6, r: .9 }, { k: 'carnet', x: -1.5, z: .55, r: .8 }] },
+    etage: { a: 2.5, b: 2.2, pp: 0, m: [[-1.45, -.95, .72, 1.05], [1.5, 1.25, .55, .58], [1.86, -.85, .5, 1.15]], p: [{ k: 'litM', x: -1.45, z: 0, a: 0, ax: -.45, az: -.4, y: 0 }], i: [{ k: 'descendre', x: .95, z: -1.35, r: .8 }, { k: 'litM', x: -.4, z: -.5, r: .8 }, { k: 'bain', x: .7, z: 1.15, r: .9 }] },
+    armurerie: { a: 3.8, b: 2.9, pp: .95, m: [[0, -1.7, 1.5, .3], [-3.4, -.5, .22, 1.7], [3.25, -1.6, .3, .3], [3.25, -.2, .3, .3], [3.25, 1.2, .3, .3, 2]], p: [{ k: 'poste', x: 0, z: -2.35, a: 0, ax: 2.0, az: -1.9 }], i: [{ k: 'armes', x: 0, z: -1.0, r: 1.6 }, { k: 'armures', x: 2.6, z: -.8, r: 1.2 }] },
+    entrainement: { a: 4.8, b: 3.6, pp: 1.1, m: [[-3.3, -2.1, .3, .3], [3.3, -3.0, .45, .15], [0, -2.5, .28, .28], [-3.9, 1.5, .12, .12], [-2.9, 1.9, .12, .12], [-3.3, .8, .12, .12]], p: [{ k: 'exo', s: 'f', x: -3.3, z: -1.35, a: Math.PI, ax: -3.3, az: -1.2 }, { k: 'exo', s: 'f', x: -2.45, z: -2.1, a: -Math.PI / 2, ax: -2.3, az: -2.1 }, { k: 'exo', s: 'd', x: 2.7, z: .3, a: 3.0, ax: 2.7, az: .3 }, { k: 'exo', s: 'd', x: 3.8, z: .5, a: 3.3, ax: 3.8, az: .5 }, { k: 'exo', s: 'a', x: -2.2, z: 1.3, a: -1.5, ax: -2.0, az: 1.3 }, { k: 'exo', s: 'a', x: -3.3, z: 2.6, a: 2.9, ax: -3.0, az: 2.8 }, { k: 'exo', s: 'r', x: 0, z: -1.7, a: Math.PI, ax: 0, az: -1.5 }, { k: 'exo', s: 'r', x: .85, z: -2.4, a: -1.57, ax: 1.0, az: -2.4 }, { k: 'poste', x: .4, z: .5, a: 3.6, ax: .4, az: .5 }], i: [{ k: 'enseigner', x: .4, z: .7, r: 1.0 }] },
+    forge: { a: 3.2, b: 2.7, pp: .95, m: [[-2.05, -1.95, .85, .55], [-.2, -1.0, .32, .25], [1.6, -2.1, .4, .4], [2.75, .2, .3, .95]], p: [{ k: 'poste', x: -.2, z: -1.55, a: 0, ax: .75, az: -1.6 }], i: [{ k: 'enclume', x: -.2, z: -.4, r: 1.3 }] },
+  };
+  /* b est un bâtiment posé ; q une place ou un meuble de son plan */
+  const planDe = b => PLANS[b.et ? 'etage' : b.t], dedans = (b, p, m = 0) => { const [a, c] = b.t === 'cabane' ? b.niv > 1 ? [2.35, 2.0] : [2.0, 1.8] : [PLANS[b.t].a, PLANS[b.t].b]; return Math.abs(p.x - b.x) < a + m && Math.abs(p.z - b.z) < c + m; }, places = (b, k) => { const P = PLANS[b.t]; return P ? P.p.map((q, i) => ({ ...q, i })).filter(q => (!k || q.k === k) && (q.n || 1) <= b.niv) : []; };
   const PLAINE = 44, GOUFFRE = { x: 0, z: -27 }, CHANTIER = 21;
+  /* la zone lumineuse s'étend avec la ville */
+  const chantier = bat => Math.min(33, CHANTIER + 3 * bat.filter(b => b.t !== 'cabane').length);
   function surface(bat = []) { const L = new Lieu('surface', -50, -50, 50, 50, (x, z) => Math.hypot(x, z) < PLAINE + (fbm(x * .12, z * .12, 3) - .5) * 4 && !(z < -33.5)); L.deco = []; L.lum = []; L.tas = []; batis(L, bat); return L; }
-  const EMPRISE = { cabane: [2.45, 2.25], auberge: [5.1, 3.7], infirmerie: [3.7, 3.1], maison: [3.0, 2.7] };
+  const EMPRISE = { cabane: [2.45, 2.25], auberge: [5.1, 3.7], infirmerie: [3.7, 3.1], maison: [3.0, 2.7], armurerie: [4.3, 3.4], entrainement: [5.3, 4.1], forge: [3.7, 3.2] };
   function batis(L, bat) {
     const o = [{ x: 0, z: 0, hx: .72, hz: .3 }]; for (const x of [-3.35, 3.35]) for (const z of [-3.35, 3.35]) o.push({ x, z, hx: .42, hz: .42 });
     const g = GOUFFRE; for (const s of [-1, 1]) o.push({ x: g.x + s * 3.9, z: g.z - .6, r: 1.5 }, { x: g.x + s * 4.9, z: g.z - 1.4, r: 1.7 }, { x: g.x + s * 3.5, z: g.z - 3, r: 1.4 }, { x: g.x + s * 3.4, z: g.z - 5, r: 1.4 }, { x: g.x + s * 6.4, z: g.z - 2, r: 2 }, { x: g.x + s * 8.5, z: g.z - 3.4, r: 2.4 }, { x: g.x + s * 12, z: g.z - 5, r: 3 });
     for (const b of bat) {
       const m = (x, z, hx, hz) => o.push({ x: b.x + x, z: b.z + z, hx, hz });
       if (b.t === 'cabane') { const [a, c] = b.niv > 1 ? [2.35, 2.0] : [2.0, 1.8]; m(0, -c, a + .1, .13); m(-a, 0, .13, c + .1); m(a, 0, .13, c + .1); m(-(a + .5) / 2, c, (a - .5) / 2, .13); m((a + .5) / 2, c, (a - .5) / 2, .13); m(-a + .62, -.3, .46, .95); m(a - .52, -c + .6, .38, .36); m(a - .55, .05, .2, .2); if (b.niv > 1) m(a + .5, -.3, .35, .8); }
-      else { const [a, c] = EMPRISE[b.t]; m(0, 0, a - .45, c - .45); }
+      else { const P = planDe(b), { a, b: c, pp } = P; m(0, -c, a + .17, .17); m(-a, 0, .17, c + .17); m(a, 0, .17, c + .17); if (pp) { m(-(a + pp) / 2, c, (a - pp) / 2, .17); m((a + pp) / 2, c, (a - pp) / 2, .17); } else m(0, c, a + .17, .17); for (const [x, z, hx, hz, n] of P.m) if ((n || 1) <= b.niv) m(x, z, hx, hz); }
     } L.obstacles(o);
   }
-  return { PAS, Lieu, etage, surface, batis, zone, LIEUX, GOUFFRE, CHANTIER, PLAINE, EMPRISE, Z1, Z2, FOND };
+  return { PAS, Lieu, etage, surface, batis, zone, LIEUX, GOUFFRE, CHANTIER, chantier, PLAINE, EMPRISE, PLANS, planDe, dedans, places, Z1, Z2, FOND };
 })();

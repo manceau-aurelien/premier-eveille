@@ -1,0 +1,78 @@
+'use strict';
+/* PREMIER ÉVEILLÉ — la ville : ce qui se débloque, ce que chaque lieu permet, qui occupe quelle place. Rien n'est dessiné ici.
+   Un bâtiment posé : S.bat[i] = { t, x, z, niv, j, pour }. L'Essence versée vers le prochain niveau : S.proj[t]. Les meubles et les places viennent de Carte.PLANS. */
+const Ville = (() => {
+  const bat = t => S.bat.find(b => b.t === t), niv = t => { const b = bat(t); return b ? b.niv : 0; };
+  /* ---------- ce que le Module montre (guide D.3) ---------- */
+  function visible(t) { if (t === 'cabane') return true; if (!bat('cabane')) return false; if (t === 'armurerie') return niv('auberge') > 0 && niv('infirmerie') > 0; if (t === 'entrainement') return niv('armurerie') > 0; if (t === 'forge') return niv('armurerie') > 1; return true; }
+  /* la prochaine étape d'un bâtiment : le construire, ou l'agrandir */
+  function etape(t) { const B = BATIMENTS[t], b = bat(t), n = (b ? b.niv : 0) + 1, prix = n === 1 ? B.prix : (B.suite || [])[n - 2]; return prix && visible(t) && t !== 'cabane' ? { t, n, prix, verse: Math.min(prix, S.proj[t] || 0), b } : null; }
+  const etapes = () => ORDRE_BAT.map(etape).filter(Boolean), pret = t => { const e = etape(t); return !!e && e.n === 1 && e.verse >= e.prix; };
+  const sait = (t, n) => niv(t) >= n || !!(S.sait && S.sait[t + n]);
+  /* verser vers une étape. Renvoie ce qui a été pris ; un agrandissement plein se fait tout seul, un nouveau bâtiment attend qu'on lui choisisse une place */
+  function pousse(t, n) { const e = etape(t); if (!e) return 0; n = Math.min(n, e.prix - e.verse); if (n <= 0) return 0; S.proj[t] = e.verse + n; if (S.proj[t] >= e.prix) { if (e.n > 1) agrandit(t); else { S.plein = S.plein || {}; S.plein[t] = S.jour; } } return n; }
+  const vus = () => ORDRE_BAT.filter(visible).join(); function revele(avant) { for (const t of ORDRE_BAT) if (visible(t) && !avant.includes(t)) dit('revele', { b: t }); }
+  function agrandit(t) { const b = bat(t), av = vus(); if (!b) return; b.niv++; S.proj[t] = 0; Carte.batis(M.lieux.surface, S.bat); dit('bati', { b, niv: b.niv }); revele(av); }
+  function pose(t, x, z, qui) { const av = vus(), b = { t, x, z, niv: 1, j: S.jour }; S.bat.push(b); if (t !== 'cabane') { S.proj[t] = 0; if (S.plein) delete S.plein[t]; } Carte.batis(M.lieux.surface, S.bat); dit('bati', { b, qui }); revele(av); return b; }
+  /* une place libre dans la zone lumineuse, sans trop s'éloigner (Victor : « il lui faut de l'espace ») */
+  function terrain(t) { for (let q = 9; q < Carte.chantier(S.bat); q += 1.5) for (let i = 0; i < 26; i++) { const a = (i % 2 ? 1 : -1) * (.5 + (i >> 1) * .19), x = Math.round(Math.sin(a) * q * 2) / 2, z = Math.round(Math.cos(a) * q * 2) / 2; if (Sim.libreChantier(t, x, z)) return [x, z]; } return null; }
+
+  /* ---------- les places : un banc, un lit, un poste, pour une seule personne à la fois ---------- */
+  const monde = (b, q) => ({ ...q, b, wx: b.x + q.x, wz: b.z + q.z, wax: b.x + q.ax, waz: b.z + q.az });
+  const libre = (b, q) => !(S.j.tient && S.j.tient.b === b && S.j.tient.i === q.i) && !Camp.occupe(b, q.i);
+  const libres = (t, k, s) => { const b = bat(t); return b ? Carte.places(b, k).filter(q => (!s || q.s === s) && libre(b, q)).map(q => monde(b, q)) : []; };
+  /* Elias s'installe */
+  function installe(q) { const j = S.j; j.tient = { b: q.b, i: q.i, k: q.k, s: q.s, x: q.wx, z: q.wz, a: q.a, y: q.y || 0, ax: q.wax, az: q.waz, t: 0 }; Object.assign(j, { x: q.wx, z: q.wz, a: q.a, but: null, att: null, esq: 0, v: 0 }); dit('installe', { k: q.k, s: q.s }); }
+  function leve() { const j = S.j, q = j.tient; if (!q) return; j.tient = null; j.x = q.ax; j.z = q.az; j.but = null; dit('leve', { k: q.k }); }
+  const HALO = () => [1, 3, 4, 5][niv('infirmerie')] || 1;
+  /* tant qu'il est assis, couché ou à l'exercice. Renvoie combien de fois le temps passe plus vite */
+  const allure = () => { const q = S.j.tient; return !q ? 1 : q.k === 'lit' || q.k === 'exo' || q.k === 'poste' ? 6 : 1; };
+  function tenu(dt) {
+    const j = S.j, q = j.tient, st = j.st; q.t += dt; j.v = 0; j.x = q.x; j.z = q.z; if (j.saigne > 0) { j.saigne = Math.max(0, j.saigne - dt * (q.k === 'lit' ? 6 : 1)); if (!j.saigne) dit('coagule'); } if (j.hot > 0) { const h = Math.min(j.hot, dt * 7.5); j.hot -= h; j.pv = Math.min(st.pvm, j.pv + h); }
+    j.pv = Math.min(st.pvm, j.pv + dt * (.22 + .13 * st.r) * (j.faim ? .3 : 1) * (q.k === 'lit' ? HALO() : 1)); if (j.niv) j.mana = Math.min(st.manam, j.mana + dt * 3.1);
+    if (q.k === 'banc' || q.k === 'chaise') { if (j.plat && q.t > 2.6) mange(j.plat); }
+    if (q.k === 'lit' && j.pv >= st.pvm && !q.fini) { q.fini = 1; dit('remis'); }
+    if (q.k === 'exo') exerce(q, dt); if (q.k === 'poste') enseigne(dt);
+  }
+
+  /* ---------- à table ---------- */
+  function commande(k, b) { const P = PLATS[k], j = S.j; if (!P || !b || b.niv < P.niv || j.ess < P.prix) return false; j.ess -= P.prix; j.plat = k; dit('paye', { n: P.prix }); dit('commande', { k }); return true; }
+  function mange(k) {
+    const j = S.j, P = PLATS[k]; j.plat = ''; if (k === 'alcool') { j.ivre = 70; Sim.derive(); const L = voisins(); for (const g of L) { g.trauma = Math.max(0, +(g.trauma - .2).toFixed(2)); g.conf = +borne(g.conf + .05, 0, 1).toFixed(2); } const g = L.filter(g => (g.aveu || 0) < 2 && g.conf > .3).sort((a, b) => (a.aveu || 0) - (b.aveu || 0))[0]; dit('trinque', { n: L.length }); if (g) { dit('aveu', { k: g.k, i: g.aveu || 0 }); g.aveu = (g.aveu || 0) + 1; } return; }
+    j.pv = Math.min(j.st.pvm, j.pv + P.pv * NIVEAU.bonus ** j.niv); j.faim = 0; if (P.tient) j.repu = S.jour + 1; if (P.fort) j.festin = S.jour + 1; Sim.derive(); for (const g of voisins()) g.conf = +borne(g.conf + .015, 0, 1).toFixed(3); dit('repas', { k });
+  }
+  /* ceux qui sont attablés près d'Elias */
+  const voisins = () => S.gens.filter(g => g.vivant && g.tient && g.tient.k === 'banc' && Math.hypot(g.x - S.j.x, g.z - S.j.z) < 3.4);
+
+  /* ---------- soigner : la réserve commune, la potion supérieure, les âmes ---------- */
+  const stock = () => S.stock || (S.stock = { onguent: 0, potion: 0 }), LIMITE = { onguent: 12, potion: 8 };
+  function depose(k) { const j = S.j, c = k === 'potion' ? 'potions' : 'onguents', s = stock(); if (!j[c] || s[k] >= LIMITE[k]) return false; j[c]--; s[k]++; dit('depose', { k }); return true; }
+  function puise(k) { const j = S.j, c = k === 'potion' ? 'potions' : 'onguents', s = stock(), m = k === 'potion' ? SOIN.maxPotions : SOIN.maxOnguents; if (!s[k] || j[c] >= m) return false; s[k]--; j[c]++; dit('achat', { k }); return true; }
+  function lave() { const j = S.j; j.saigne = 0; if (j.propre === S.jour) return false; j.propre = S.jour; j.soins = []; dit('lave'); return true; }
+  const prixAme = k => AME * 2 ** (k === 'elias' ? S.j.ames || 0 : (Camp.de(k) || {}).ames || 0), rappel = k => (S.rappel || {})[k] || 0;
+  function verseAme(k, n, qui) { S.rappel = S.rappel || {}; n = Math.min(n, prixAme(k) - rappel(k)); if (n <= 0 || niv('infirmerie') < 3) return 0; S.rappel[k] = rappel(k) + n; if (k !== 'elias' && S.rappel[k] >= prixAme(k)) { S.rappel[k] = 0; Camp.ranime(k); } return n; }
+  /* loi du livre : si l'âme d'Elias est déjà payée, il rouvre les yeux à l'Infirmerie */
+  function sauveElias() { const j = S.j; if (niv('infirmerie') < 3 || rappel('elias') < prixAme('elias')) return false; S.rappel.elias = 0; j.ames = (j.ames || 0) + 1; return true; }
+
+  /* ---------- s'endurcir ---------- */
+  const EXO = { f: 'Frapper le mannequin', d: 'Viser la cible', a: 'Tourner entre les poteaux', r: 'Encaisser la bille de bois' };
+  function exerce(q, dt) {
+    const j = S.j; q.n = (q.n || 0) + dt; if (Sim.pointsTot() < NIVEAU.points) { Sim.effort(q.s, dt * .34); return; } if (j.comp && j.comp.n < 3) { Sim.maitrise(dt * .07); if (!q.dit) { q.dit = 1; dit('exo', { c: 1 }); } } else if (!q.dit) { q.dit = 1; dit('exo', { c: 0 }); }
+  }
+  /* Elias enseigne : ceux qui s'exercent apprennent deux fois plus vite, et s'en souviennent */
+  function enseigne(dt) { for (const g of S.gens) if (g.tient && g.tient.k === 'exo') { g.eleve = 2; g.conf = borne(g.conf + dt * .0009, 0, 1); } }
+
+  /* ---------- s'équiper, forger ---------- */
+  const qualite = k => (S.j.q || {})[k] ?? (k === 'poignard_r' || k === 'stalagmite' || k === 'mains' ? 0 : 1), fg = k => (S.j.fg || {})[k] || 0, facteur = k => QUALITE[qualite(k)].k * (1 + FORGE.k * fg(k)), COURT = { poignard_f: 'Poignard', masse: 'Masse' }, nomNeuf = (k, q) => (q > 1 && COURT[k] || ARMES[k].n) + (q === 3 && k.startsWith('poignard') ? QUALITE[q].nm : QUALITE[q].n), nomArme = k => nomNeuf(k, qualite(k)) + (fg(k) ? ' +' + fg(k) : '');
+  function acheteArme(k, q) { const j = S.j, Q = QUALITE[q]; if (!ARMES[k] || q > niv('armurerie') + 1 || j.ess < Q.prix || (j.armes.includes(k) && qualite(k) >= q)) return false; j.ess -= Q.prix; j.q = j.q || {}; j.q[k] = q; if (!j.armes.includes(k)) j.armes.push(k); if (k === 'poignard_f') j.armes = j.armes.filter(a => a !== 'poignard_r'); if (k === 'masse' || k === 'hache') j.armes = j.armes.filter(a => a !== 'stalagmite'); Sim.prend(k); dit('paye', { n: Q.prix }); dit('achat', { k }); return true; }
+  function acheteArmure(k) { const j = S.j, A = ARMURES[k]; if (!A || A.niv > niv('armurerie') || j.ess < A.prix || j.armure === k) return false; j.ess -= A.prix; j.armure = k; j.fa = 0; Sim.derive(); dit('paye', { n: A.prix }); dit('achat', { k }); return true; }
+  /* k : une arme, ou 'armure'. coups : 0 à 3 frappes justes */
+  const degre = k => k === 'armure' ? S.j.fa || 0 : fg(k), prixForge = k => FORGE.prix(degre(k));
+  function forge(k, coups) { const j = S.j, p = prixForge(k); if (degre(k) >= FORGE.max || j.ess < p || !niv('forge')) return 0; Sim.effort('f', 2 + coups * 1.5); if (!coups) { j.ess -= Math.round(p / 2); dit('forge', { ok: 0, k }); return 0; } j.ess -= coups === 3 ? Math.round(p * .8) : p; if (k === 'armure') j.fa = (j.fa || 0) + 1; else { j.fg = j.fg || {}; j.fg[k] = fg(k) + 1; } Sim.derive(); dit('forge', { ok: 1, k, parfait: coups === 3, n: degre(k) }); return 1; }
+
+  /* ---------- où est-on ? ---------- */
+  const dedans = p => S.lieu === 'surface' ? S.bat.find(b => Carte.dedans(b, p, .1)) || null : null;
+  function monte(b, haut) { b.et = haut ? 1 : 0; Carte.batis(M.lieux.surface, S.bat); const q = Carte.PLANS[haut ? 'etage' : 'maison'].i.find(i => i.k === (haut ? 'descendre' : 'monter')); Object.assign(S.j, { et: haut ? 1 : 0, x: b.x + q.x, z: b.z + q.z, but: null }); dit('escalier', { haut }); }
+  function reprend() { S.proj = Object.assign({ auberge: 0, infirmerie: 0, maison: 0 }, S.proj); for (const t of ORDRE_BAT) S.proj[t] = S.proj[t] || 0; for (const b of S.bat) { delete b.et; if (b.niv > 3 || !(b.niv >= 1)) b.niv = 1; } stock(); const j = S.j; j.et = 0; j.tient = null; j.plat = j.plat || ''; if (j.armure && !ARMURES[j.armure]) j.armure = ''; }
+  return { bat, niv, visible, etape, etapes, pret, sait, pousse, pose, terrain, agrandit, libre, libres, monde, installe, leve, tenu, allure, commande, mange, voisins, stock, LIMITE, depose, puise, lave, prixAme, rappel, verseAme, sauveElias, EXO, qualite, facteur, nomArme, nomNeuf, acheteArme, acheteArmure, degre, prixForge, forge, dedans, monte, reprend, HALO };
+})();
