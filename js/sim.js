@@ -177,7 +177,7 @@ const Sim = (() => {
   }
 
   /* ---------- les monstres ---------- */
-  function cibleDe(m) { let c = S.j, d = dist(m, S.j); if (M.fin || M.fantome) d = 99; for (const g of M.allies || []) if (g.pv > 0) { const e = dist(m, g) * (g.appel ? .75 : 1.05); if (e < d) { d = e; c = g; } } return [c, d]; }
+  function cibleDe(m) { let c = S.j, d = dist(m, S.j); if (M.fin || M.fantome) d = 99; for (const g of M.allies || []) if (g.pv > 0) { const e = dist(m, g) * (g.attr || 1.05); if (e < d) { d = e; c = g; } } return [c, d]; }
   function mord(m, c, q, o) { if (c === S.j) { if (S.j.iv > 0) { juste(m); return false; } subit(q, m, o); return true; } return Camp.blesseAllie(c, q, m); }
   /* esquive juste : passer à travers une attaque qui aurait touché */
   function juste(m) { const j = S.j; if (j.esq > 0 && !j.juste) { j.juste = 1; effort('a', 3.4); j.cdE = Math.min(j.cdE, .12); dit('juste', { x: j.x, z: j.z }); } }
@@ -256,7 +256,7 @@ const Sim = (() => {
 
   /* ---------- le Module, la Cabane ---------- */
   function construit(t, x, z) { if (!libreChantier(t, x, z)) return false; if (t === 'cabane') { if (!paie(BATIMENTS.cabane.prix)) return false; } else if (!Ville.pret(t)) return false; Ville.pose(t, x, z); const j = S.j; if (S.lieu === 'surface' && M.L.d(j.x, j.z) < RAYON) for (let i = 0; i < 60 && M.L.d(j.x, j.z) < RAYON + .1; i++) { const [gx, gz] = M.L.grad(j.x, j.z); j.x += gx * .15; j.z += gz * .15; } return true; }
-  function libreChantier(t, x, z) { const [a, c] = Carte.EMPRISE[t]; if (Math.hypot(x, z) > Carte.chantier(S.bat) || z < -13 && Math.hypot(x, z - Carte.GOUFFRE.z) < 9 + a) return false; if (Math.abs(x) < a + 5.2 && Math.abs(z) < c + 5.6) return false; if (Math.abs(x) < a + 2 && z < 0) return false; return S.bat.every(b => { const [p, q] = Carte.EMPRISE[b.t]; return Math.abs(b.x - x) > a + p + .4 || Math.abs(b.z - z) > c + q + 1.1; }); }
+  function libreChantier(t, x, z) { const [a, c] = Carte.EMPRISE[t]; if (Math.hypot(x, z) > Carte.chantier(S.bat) || z < -13 && Math.hypot(x, z - Carte.GOUFFRE.z) < 9 + a) return false; if (Math.abs(x) < a + 5.2 && Math.abs(z) < c + 5.6) return false; if (Math.abs(x) < a + 2 && z < 0) return false; if (S.feu && Math.abs(S.feu.x - x) < a + 2.8 && Math.abs(S.feu.z - z) < c + 2.8) return false; return S.bat.every(b => { const [p, q] = Carte.EMPRISE[b.t]; return Math.abs(b.x - x) > a + p + .4 || Math.abs(b.z - z) > c + q + 1.1; }); }
   function verse(ou, n) { const j = S.j; n = Math.min(n, j.ess); if (ou === 'quota') n = Math.min(n, S.quota.requis - S.quota.verse); else n = Ville.pousse(ou, n); if (n <= 0) return 0; j.ess -= n; if (ou === 'quota') { S.quota.verse += n; S.quota.moi = (S.quota.moi || 0) + n; } dit('verse', { ou, n, plein: ou === 'quota' ? S.quota.verse >= S.quota.requis : Ville.pret(ou) }); return n; }
   function achete(k) {
     const j = S.j; if (k === 'repas') return mange(); if (k === 'onguent') { if (j.onguents >= SOIN.maxOnguents) { dit('trop'); return false; } if (!paie(PRIX.onguent)) return false; j.onguents++; dit('achat', { k }); return true; } if (k === 'potion') { if (j.potions >= SOIN.maxPotions) { dit('trop'); return false; } if (!paie(PRIX.potion)) return false; j.potions++; dit('achat', { k }); return true; } if (k === 'superieure') { if (Ville.niv('infirmerie') < 2) return false; if ((j.superieures || 0) >= 2) { dit('trop'); return false; } if (!paie(PRIX.superieure)) return false; j.superieures = (j.superieures || 0) + 1; dit('achat', { k }); return true; }

@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Premier Éveillé</title>
 <meta name="description" content="Un gouffre, une stèle noire, dix jours. Jeu d’action et d’évolution dans l’univers du roman « Le donjon ».">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0d12'/%3E%3Crect x='11' y='4' width='10' height='24' fill='%2317171f' stroke='%239fe4f4' stroke-width='1.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="polices.css?v=1.2"><link rel="stylesheet" href="style.css?v=1.2"></head>
+<link rel="stylesheet" href="polices.css?v=1.4"><link rel="stylesheet" href="style.css?v=1.4"></head>
 <body>
 <div id="charge"><span>Le froid, d’abord…</span><i></i><small>Premier chargement : une vingtaine de mégaoctets</small></div>
 <canvas id="vue"></canvas><canvas id="plan"></canvas>
@@ -11,14 +11,15 @@
   <div id="temps"><svg id="arc" viewBox="0 0 220 72"><path d="M26.3 68.9A90 90 0 0 1 193.7 68.9" fill="none" stroke="#d2e6e8" stroke-opacity=".35" stroke-width="1.2"/><path id="arcF" d="M26.3 68.9A90 90 0 0 1 193.7 68.9" pathLength="100" stroke-dasharray="0 200" fill="none" stroke="#ffd9a0" stroke-width="2"/><circle id="arcS" r="5" fill="#ffe7bd"/></svg><b id="jour"></b><span id="quota"></span></div>
   <div id="ess"><b id="essN">0</b><span>Essence</span></div>
   <div id="vie"><div class="qui"><b>Elias</b><span id="niv">Niveau 0</span><em id="etats"></em></div><div class="barre pv"><i id="jPv"></i><u id="jPv2"></u></div><div class="barre mana" id="bMana" hidden><i id="jMa"></i></div><small id="tPv"></small></div>
+  <div id="escorte" hidden></div>
   <div id="outils"></div>
   <div id="effort"></div>
 </div>
 <div id="nouv"></div><div id="phrase"></div><div id="systeme"></div><div id="aide"></div><div id="invite" hidden></div>
 <input type="file" id="fichierPartie" accept=".json,application/json" hidden tabindex="-1" aria-hidden="true"><div id="etat" hidden></div><div id="module" hidden></div><div id="ecran"></div>
 <script src="lib/three.min.js"></script>
-<script src="js/actifs-images.js?v=1.2"></script><script src="js/actifs-modeles.js?v=1.2"></script><script src="js/actifs-voix.js?v=1.2"></script>
-<script src="js/carte.js?v=1.2"></script><script src="js/donnees.js?v=1.2"></script><script src="js/sim.js?v=1.2"></script><script src="js/ville.js?v=1.2"></script><script src="js/vies.js?v=1.2"></script>
-<script src="js/matiere.js?v=1.2"></script><script src="js/rendu.js?v=1.2"></script><script src="js/anim.js?v=1.2"></script><script src="js/visuels.js?v=1.2"></script>
-<script src="js/son.js?v=1.2"></script><script src="js/touches.js?v=1.2"></script><script src="js/recit.js?v=1.2"></script><script src="js/ui.js?v=1.2"></script><script src="js/jeu.js?v=1.2"></script>
+<script src="js/actifs-images.js?v=1.4"></script><script src="js/actifs-modeles.js?v=1.4"></script><script src="js/actifs-voix.js?v=1.4"></script>
+<script src="js/carte.js?v=1.4"></script><script src="js/donnees.js?v=1.4"></script><script src="js/paroles.js?v=1.4"></script><script src="js/sim.js?v=1.4"></script><script src="js/ville.js?v=1.4"></script><script src="js/vies.js?v=1.4"></script><script src="js/journees.js?v=1.4"></script><script src="js/destins.js?v=1.4"></script><script src="js/ordres.js?v=1.4"></script>
+<script src="js/matiere.js?v=1.4"></script><script src="js/rendu.js?v=1.4"></script><script src="js/anim.js?v=1.4"></script><script src="js/visuels.js?v=1.4"></script>
+<script src="js/son.js?v=1.4"></script><script src="js/touches.js?v=1.4"></script><script src="js/recit.js?v=1.4"></script><script src="js/ui.js?v=1.4"></script><script src="js/jeu.js?v=1.4"></script>
 </body></html>

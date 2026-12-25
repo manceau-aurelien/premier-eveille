@@ -2,7 +2,7 @@
 /* PREMIER ÉVEILLÉ — la ville : ce qui se débloque, ce que chaque lieu permet, qui occupe quelle place. Rien n'est dessiné ici.
    Un bâtiment posé : S.bat[i] = { t, x, z, niv, j, pour }. L'Essence versée vers le prochain niveau : S.proj[t]. Les meubles et les places viennent de Carte.PLANS. */
 const Ville = (() => {
-  const bat = t => S.bat.find(b => b.t === t), niv = t => { const b = bat(t); return b ? b.niv : 0; };
+  const bat = t => t === 'feu' ? S.feu : S.bat.find(b => b.t === t), niv = t => { const b = bat(t); return b ? b.niv : 0; };
   /* ---------- ce que le Module montre (guide D.3) ---------- */
   function visible(t) { if (t === 'cabane') return true; if (!bat('cabane')) return false; if (t === 'armurerie') return niv('auberge') > 0 && niv('infirmerie') > 0; if (t === 'entrainement') return niv('armurerie') > 0; if (t === 'forge') return niv('armurerie') > 1; return true; }
   /* la prochaine étape d'un bâtiment : le construire, ou l'agrandir */
@@ -42,7 +42,7 @@ const Ville = (() => {
     j.pv = Math.min(j.st.pvm, j.pv + P.pv * NIVEAU.bonus ** j.niv); j.faim = 0; if (P.tient) j.repu = S.jour + 1; if (P.fort) j.festin = S.jour + 1; Sim.derive(); for (const g of voisins()) g.conf = +borne(g.conf + .015, 0, 1).toFixed(3); dit('repas', { k });
   }
   /* ceux qui sont attablés près d'Elias */
-  const voisins = () => S.gens.filter(g => g.vivant && g.tient && g.tient.k === 'banc' && Math.hypot(g.x - S.j.x, g.z - S.j.z) < 3.4);
+  const voisins = () => S.gens.filter(g => g.vivant && g.tient && ['banc', 'siege'].includes(g.tient.k) && Math.hypot(g.x - S.j.x, g.z - S.j.z) < 3.4);
 
   /* ---------- soigner : la réserve commune, la potion supérieure, les âmes ---------- */
   const stock = () => S.stock || (S.stock = { onguent: 0, potion: 0 }), LIMITE = { onguent: 12, potion: 8 };

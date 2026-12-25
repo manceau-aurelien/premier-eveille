@@ -1,0 +1,90 @@
+'use strict';
+/* PREMIER ÉVEILLÉ — les ordres d'Elias à ceux qui descendent avec lui (deux au plus) : achève, couvre-moi, recule. Rien n'est dessiné ici.
+   Un ordre vit dans Camp.r(g).ord = { o, f (oui, grogne ou non), t (temps de réaction qui reste) … }, jamais enregistré. Ce qui s'enregistre : g.ec, ce que chacun a appris de vos ordres.
+   Chacun reste libre : son goût pour cet ordre, sa confiance et ce qui s'est passé les fois d'avant décident (ecoute). La même situation donne toujours la même réponse : on apprend à les connaître. */
+const ORDRES = {
+  acheve: { n: 'Achève', cri: 'Achève !', c: '#ffb98a', etat: 'Achève les blessés', dit: 'Ils laissent les bêtes fraîches et frappent celles qui sont blessées ou assommées, d’un coup mieux placé. Montrez-en une avec la souris pour la désigner.' },
+  couvre: { n: 'Couvre-moi', cri: 'Couvre-moi !', c: '#a9d8f5', etat: 'Vous couvre', dit: 'Ils restent contre vous, prennent ce qui vient dans votre dos et coupent les bonds. Ils attirent les coups.' },
+  recule: { n: 'Recule', cri: 'Recule !', c: '#c9d6c0', etat: 'En retrait', dit: 'Ils se mettent à l’abri derrière vous, se soignent et attendent. Avant un Scarabée, par exemple.' },
+};
+/* gout : ce que l'ordre lui inspire, avant la confiance. Pour chaque ordre : [oui, oui, à contrecœur, non, une fois que c'est fait]. regret : relevé après avoir désobéi */
+const OBEIT = {
+  maya: { gout: { acheve: .4, couvre: .28, recule: .38 }, regret: 'Tu avais dit de reculer. J’avais une autre estimation. Elle était fausse.',
+    acheve: ['Je conclus.', 'Celui-là. Compris.', 'Il en restait un plus utile. … Soit.', 'Non. L’angle est mauvais.', 'Un seul coup. Comme prévu.'], couvre: ['Je prends ton angle mort.', 'Flanc gauche. Je l’ai.', 'Je serais plus efficace devant. … Bien.', 'Tu n’as pas besoin de moi pour ça.', 'Il visait ta nuque.'], recule: ['C’est noté. J’observe.', 'L’efficacité avant l’ego.', 'J’avais encore deux coups. … Je recule.', 'Pas maintenant. J’ai l’ouverture.', 'Je suis prête. Quand tu veux.'] },
+  marcus: { gout: { acheve: .3, couvre: .5, recule: .16 }, regret: 'Tu m’avais dit de reculer. Je ne sais pas faire ça. J’apprendrai.',
+    acheve: ['Je termine, avance !', 'Laisse-le-moi !', 'Ça ne me plaît pas de finir ton travail. … J’y vais.', 'Je ne quitte pas la ligne pour ça.', 'C’est fait. Au suivant.'], couvre: ['Je suis là. Personne ne passe.', 'Dos à dos !', 'Et qui couvre les autres ? … D’accord.', 'Pas cette fois. Regarde derrière toi.', 'Il ne t’aura pas. Pas tant que je tiens debout.'], recule: ['Bien. Mais je garde un œil sur toi.', 'Je recule. Un pas. Deux.', 'Reculer ? Moi ? … Très bien.', 'Je ne te laisse pas là. N’insiste pas.', 'Je reprends mon souffle. Appelle, et j’arrive.'] },
+  arthur: { gout: { acheve: .22, couvre: .58, recule: .1 }, regret: 'J’aurais dû reculer, hein ? Mes jambes n’étaient pas d’accord.',
+    acheve: ['Pardon, la bête.', 'J’écrase ça.', 'Il a l’air fatigué, le pauvre… Bon.', 'Je préfère rester devant toi.', 'Voilà. Il ne souffre plus.'], couvre: ['Mets-toi derrière. Voilà.', 'C’est ma place, ça.', 'J’ai déjà mal partout. … Allez, viens.', 'Je ne tiendrais pas. Vraiment pas.', 'Celui-là, je l’ai gardé pour moi.'], recule: ['D’accord. Je te fais confiance.', 'Je m’assois deux minutes, alors.', 'Et si tu tombes, qui te porte ? … Bon.', 'Non. Si je recule, ça tombe sur toi.', 'Ça va mieux. Je peux revenir ?'] },
+  romy: { gout: { acheve: .42, couvre: .02, recule: -.1 }, regret: 'Tu l’avais dit. … Je t’écouterai. Une fois.',
+    acheve: ['À moi.', 'Il ne bougera plus.', '… Si tu veux.', 'Il est déjà mort. Il ne le sait pas.', 'Fini.'], couvre: ['Reste là.', 'Je les entends arriver.', 'Je ne suis pas un bouclier. … Dos au mur.', 'Couvre-toi.', 'Il était pour toi. Il est pour moi.'], recule: ['… Bien.', 'Je regarde. Une minute.', 'Je n’aime pas ce mot. … Je recule.', 'Non.', 'J’attends. Dépêche-toi.'] },
+  jax: { gout: { acheve: .46, couvre: .06, recule: -.22 }, regret: 'Ouais. Tu l’avais dit. T’étais pas obligé d’avoir raison.',
+    acheve: ['AVEC PLAISIR !', 'Il est à MOI !', 'J’en voulais un entier ! … Bon, d’accord.', 'Trop facile ! J’en veux un vrai !', 'Crac ! Au suivant !'], couvre: ['Reste près de moi, et admire !', 'Ils passeront pas !', 'Nounou, maintenant ? … Vite fait, alors.', 'Je suis pas ton garde du corps !', 'T’as vu ? Il t’avait presque !'], recule: ['… Trente secondes. Pas une de plus.', 'OK. OK ! Je recule !', 'Reculer ? Tu plaisantes ? … Tu plaisantes pas.', 'JAMAIS !', 'C’est bon, là ? Je peux y aller ?'] },
+  victor: { gout: { acheve: .36, couvre: .3, recule: .4 }, regret: 'Tu m’avais prévenu. Je le note en haut de la page.',
+    acheve: ['Cible fixée.', 'Un carreau suffira.', 'Ce n’était pas l’ordre optimal. … Je tire.', 'Je n’ai pas de ligne de tir.', 'Touché. Je le savais. Enfin, à peu près.'], couvre: ['Je surveille ton angle mort. Neuf mètres.', 'Rien ne saute sans mon accord.', 'Si je te couvre, qui me couvre ? … Soit.', 'Les chiffres disent non. Désolé.', 'Interrompu en plein bond. Remarquable.'], recule: ['Avec grand plaisir.', 'C’est exactement ce que je calculais.', 'J’avais la bonne distance… Je recule.', 'Je suis déjà le plus loin possible !', 'Je recharge. Et je respire.'] },
+  silas: { gout: { acheve: .24, couvre: -.04, recule: .6 }, regret: 'Pour une fois que je restais. Évidemment.',
+    acheve: ['De loin, oui.', 'S’il ne bouge plus, je veux bien.', 'Tu es sûr qu’il est blessé ? … Bien sûr ?', 'Vas-y, toi. Tu es plus près.', 'Il ne m’a même pas vu.'], couvre: ['Je reste. … Je reste.', 'Je regarde derrière. C’est ma spécialité.', 'Et si ça tourne mal ? … Bon. Un moment.', 'Je ne promets jamais ça.', 'Je l’avais repéré avant toi.'], recule: ['Enfin un ordre sensé.', 'J’y suis déjà.', 'Pour une fois que je tenais ma place… D’accord.', 'Trop tard, ils sont derrière aussi !', 'D’ici, on voit très bien. C’est parfait.'] },
+  simon: { gout: { acheve: -.06, couvre: .14, recule: .6 }, regret: 'J’ai voulu être courageux. C’était le mauvais moment.',
+    acheve: ['Moi ? D’accord… D’ACCORD !', 'Il est presque mort, hein ? Presque ?', 'Je ferme les yeux, et je tape. … J’y vais.', 'Je ne peux pas. Il me regarde !', 'Je l’ai eu ! Tu as vu ? Je l’ai EU !'], couvre: ['Je lève le bouclier. Il est levé !', 'Reste derrière moi. J’ai dit ça, moi ?', 'Je… je tremble, mais je suis là.', 'Non non non. Désolé. Désolé !', 'Il a mordu le bouclier ! Le bouclier !'], recule: ['Merci. MERCI.', 'Je recule, je recule !', 'Et toi ? Tu restes seul ? … D’accord.', 'Je ne peux plus bouger mes jambes !', 'Je suis là. Je ne regarde pas.'] },
+  leo: { gout: { acheve: .1, couvre: .14, recule: .54 }, regret: 'J’ai cru voir un passage derrière eux. Il n’y en avait pas.',
+    acheve: ['La lance est assez longue !', 'Je le pique, je recule !', 'Et s’il se relève ? … Bon, j’y vais.', 'Il est entre moi et la sortie, là !', 'Il ne bouge plus. Le passage est libre.'], couvre: ['Je tiens la lance entre eux et toi.', 'Personne ne saute par-dessus ça !', 'Je préférerais chercher une issue… D’accord.', 'Je ne sais pas couvrir quelqu’un. Pas encore.', 'Il s’est arrêté net, au bout de la lance !'], recule: ['Vers la sortie ? J’y vais !', 'Je garde le chemin ouvert.', 'Mais c’est par là qu’il y a un courant d’air… Bon.', 'Ils m’ont coupé la route !', 'Le chemin est libre, derrière. J’ai vérifié.'] },
+  sarah: { gout: { acheve: -.04, couvre: .36, recule: .42 }, regret: 'Tu me l’avais dit. J’ai cru que quelqu’un avait besoin de moi.',
+    acheve: ['Je fais vite. Pour lui aussi.', 'Pardon… Pardon.', 'Il est blessé, Elias. … Oui. J’y vais.', 'Je ne peux pas achever quelque chose qui saigne.', 'C’est fini. Ne regarde pas mes mains.'], couvre: ['Je ne te quitte pas des yeux.', 'Dis-moi si tu as mal. Tout de suite.', 'Je ne suis pas très solide… Je suis là.', 'Il y a trop de sang. Je ne peux pas.', 'Il allait te mordre. Je n’ai pas réfléchi.'], recule: ['Bien. J’ai des bandes, si tu reviens blessé.', 'Je me mets à l’abri. Fais attention.', 'Et si tu tombes ? … Je recule. Mais je regarde.', 'Non. Pas tant que tu saignes.', 'Je suis prête. Reviens entier.'] },
+};
+
+const Ordres = (() => {
+  const r = g => Camp.r(g), J = () => S.j, EVE = ['arme', 'bond', 'gratte', 'fonce', 'cabre'], pct = g => g.pv / Camp.stat(g).pvm;
+  const utile = () => S.lieu === 'donjon' || S.mo.some(m => m.surf), escorte = () => S.gens.filter(g => g.grp === 'elias' && g.vivant && g.lieu === S.lieu);
+  /* de 0 à 1 : à quel point il est prêt à faire ce qu'on lui demande */
+  function ecoute(g, o) { const G = OBEIT[g.k].gout[o], p = pct(g); return borne(G + g.conf * .55 + ((g.ec || {})[o] || 0) + (g.fin === 'haut' ? .1 : g.fin === 'bas' ? -.15 : 0) + Camp.aisance(g) * .08 + (g.sauv ? .05 : 0) - (g.faim ? .08 : 0) + (p < .35 ? { acheve: -.25, couvre: -.15, recule: .3 }[o] : 0), 0, 1); }
+  const facon = (g, o) => { const e = ecoute(g, o); return e >= .5 ? 'oui' : e >= .3 ? 'grogne' : 'non'; };
+  function lache(g) { const R = r(g); R.ord = null; R.fin = R.couv = 0; g.attr = 0; }
+  /* Elias crie un ordre. La souris sur un compagnon : à lui seul ; sur une bête, avec « achève » : celle-là d'abord. Le même ordre deux fois : ils reprennent leur liberté */
+  function donne(o) {
+    if (!ORDRES[o]) return false; const j = J(), L = escorte().filter(g => !(g.terre > 0) && dist(g, j) < 26); if (!utile() || !L.length) { dit('ordreVide', { haut: L.length ? 1 : 0 }); return false; } if (S.joue - (M.ordT ?? -9) < .3) return false; M.ordT = S.joue;
+    const un = j.vx === undefined ? null : L.find(g => Math.hypot(g.x - j.vx, g.z - j.vz) < 1.15), Q = un ? [un] : L; let vise = null; if (o === 'acheve' && !un && j.vx !== undefined) { let b = 1.6; for (const m of S.mo) if (!m.pl && Sim.memeLieu(m)) { const d = Math.hypot(m.x - j.vx, m.z - j.vz) - MONSTRES[m.t].r * .5; if (d < b) { b = d; vise = m; } } }
+    if (!vise && Q.every(g => { const q = r(g).ord; return q && q.o === o && !q.non; })) { for (const g of Q) lache(g); if (o === 'acheve') M.marque = 0; dit('ordre', { o: '', k: Q.map(g => g.k).join('_') }); return true; }
+    if (o === 'acheve') M.marque = vise ? vise.id : 0; dit('ordre', { o, k: Q.map(g => g.k).join('_'), m: vise ? vise.id : 0 });
+    Q.forEach((g, i) => { const R = r(g), e = ecoute(g, o), f = facon(g, o), deja = R.ord && R.ord.o === o && R.ord.f === f && !R.ord.non; if (deja) return; if (R.ord) lache(g); if (f === 'oui') R.hesT = 0; R.ord = { o, f, non: f === 'non' ? 1 : 0, t: f === 'oui' ? .1 + (1 - e) * .8 : f === 'grogne' ? 1 + (.5 - e) * 5 : 7, pv0: pct(g), d: 0 }; if (f === 'non') { R.refus = { o, t: S.joue }; dit('ordreNon', { k: g.k }); } const A = R.ordA = R.ordA || {}; if (S.joue - (A[o + f] ?? -99) > 18) { A[o + f] = S.joue; const T = OBEIT[g.k][o], n = R.ordN = (R.ordN || 0) + 1; R.ordD = [f === 'oui' ? T[n % 2] : f === 'grogne' ? T[2] : T[3], .15 + i * 1.1]; } }); return true;
+  }
+  /* chaque instant, pour chacun de ceux qui suivent : le temps de réagir, de répondre, de se lasser */
+  function pas(dt) { for (const g of S.gens) { const R = r(g), o = R.ord; if (g.grp !== 'elias' || !g.vivant || g.terre > 0 || g.lieu !== S.lieu || !utile()) { if (o) lache(g); continue; } if (R.ordD) { R.ordD[1] -= dt; if (R.ordD[1] <= 0) { Camp.parle(g, R.ordD[0]); R.reg = S.j; R.regT = 1.2; R.ordD = null; } } if (!o) { g.attr = 0; continue; } if (o.t > 0) { o.t -= dt; if (o.t <= 0 && o.non) lache(g); } else o.d += dt; } if (M.marque && !S.mo.some(m => m.id === M.marque)) M.marque = 0; }
+  const pret = (g, o) => { const q = r(g).ord; return q && q.o === o && !q.non && q.t <= 0 ? q : null; };
+
+  /* ---------- achève : attendre qu'une bête soit à terre, puis frapper juste ---------- */
+  const faible = m => m.pv < MONSTRES[m.t].pv * .6 || m.sonne > 0 || m.et === 'cabre';
+  function acheve(g, dt, pres) {
+    const R = r(g), j = J(); let c = null, b = 1e9; for (const m of S.mo) { if (m.pl || !Sim.memeLieu(m) || Math.abs(m.x - j.x) > 14 || Math.abs(m.z - j.z) > 14) continue; const v = m.id === M.marque, dj = dist(m, j), dg = dist(m, g), f = faible(m); if (!v && (m.et === 'calme' || dj > 9.5)) continue; if (!v && !f && !(dg < 1.9)) continue; if (dg > 5 && !M.L.libre(g.x, g.z, m.x, m.z, .05, M.L.mur) && !v) continue; const s = dg + m.pv / MONSTRES[m.t].pv * 5 - (v ? 30 : 0) - (f ? 4 : 0); if (s < b) { b = s; c = m; } }
+    g.attr = 1.25; if (!c) { R.fin = 0; Camp.derriere(g, dt, pres); return true; } R.fin = faible(c) ? 1 : 0; Camp.combat(g, c, dt, pres); return true;
+  }
+  /* ---------- couvre-moi : rester contre Elias, prendre ce qui vient dans son dos, couper les bonds ---------- */
+  function couvre(g, dt, pres) {
+    const R = r(g), j = J(), A = Camp.arme(g), loin = !!A.loin; g.attr = A.garde ? .6 : loin ? .95 : g.k === 'arthur' || g.k === 'marcus' ? .62 : .75; let c = null, b = 1e9;
+    for (const m of S.mo) { if (m.pl || m.et === 'calme' || !Sim.memeLieu(m)) continue; const d = dist(m, j); if (d > (loin ? 8 : 5.5)) continue; const dos = Math.abs(ecart(angle(m.x - j.x, m.z - j.z), j.a)) > 1.25, s = d + dist(m, g) * .35 - (EVE.includes(m.et) ? 3.5 : 0) - (dos ? 2 : 0) - (R.cible === m.id ? loin ? 3 : 1.5 : 0); if (s < b) { b = s; c = m; } }
+    if (c && (dist(g, j) < 5.5 || dist(g, c) < A.por + 1)) { R.couv = 1; Camp.combat(g, c, dt, pres); return true; } R.couv = 0; if (!c || loin) { Camp.derriere(g, dt, pres); return true; } const a = angle(c.x - j.x, c.z - j.z) + (escorte().indexOf(g) ? -.7 : .7); Camp.va(g, j.x + Math.sin(a) * 1.4, j.z + Math.cos(a) * 1.4, g.st.vit * 1.15, dt, pres, .4); return true;
+  }
+  /* ---------- recule : derrière Elias, loin des bêtes ; se panser, et attendre ---------- */
+/* un point à sept mètres d'Elias au plus, loin de toutes les bêtes, sans passer devant elles ; on y reste tant qu'il est sûr */
+  function abri(g, q, B) {
+    const j = J(), L = M.L, loin = (x, z) => B.reduce((a, m) => Math.min(a, Math.hypot(m.x - x, m.z - z) - MONSTRES[m.t].r), 10), route = (x, z) => B.some(m => { const ux = x - g.x, uz = z - g.z, l = ux * ux + uz * uz || 1, k = borne(((m.x - g.x) * ux + (m.z - g.z) * uz) / l, 0, 1); return k > .08 && Math.hypot(g.x + ux * k - m.x, g.z + uz * k - m.z) < 2.3 + MONSTRES[m.t].r * .5; });
+    if (q.x !== undefined && loin(q.x, q.z) > 5 && Math.hypot(q.x - j.x, q.z - j.z) < 10) return; let b = -1e9, a0 = B.length ? 0 : j.a + Math.PI; for (let i = 0; i < 14; i++) { const a = a0 + i * .449, u = Math.sin(a), v = Math.cos(a), d = Math.max(1.4, L.portee(j.x, j.z, u, v, 7, .42) - .15), x = j.x + u * d, z = j.z + v * d, s = (B.length ? loin(x, z) * 1.3 : Math.min(d, 5.5) - i * .2) + Math.min(d, 6) * .5 - Math.hypot(x - g.x, z - g.z) * .45 - (B.length && route(x, z) ? 7 : 0); if (s > b) { b = s; q.x = x; q.z = z; } }
+  }
+  function recule(g, dt, pres) {
+    const q = pret(g, 'recule'), R = r(g), j = J(); if (!q || !pres) return false; let n = 0, cx = 0, cz = 0, c = null, b = 1.7; const B = []; for (const m of S.mo) { if (m.pl || m.et === 'calme' || !Sim.memeLieu(m) || Math.abs(m.x - j.x) > 15 || Math.abs(m.z - j.z) > 15) continue; n++; B.push(m); cx += m.x; cz += m.z; const d = dist(m, g); if (d < b) { b = d; c = m; } } g.attr = 2.2; R.fin = R.couv = 0;
+    if (n) { q.vu = 1; q.calme = 0; } else if (q.vu && (q.calme = (q.calme || 0) + dt) > 3.5) { lache(g); return false; } if ((q.r = (q.r || 0) - dt) <= 0) { q.r = .3; abri(g, q, B); }
+    if (c && q.d > 1.5 && dist(g, q) < 1.6) { Camp.combat(g, c, dt, pres); return true; } const av = Math.hypot(q.x - g.x, q.z - g.z) > .9; if (av && Camp.va(g, q.x, q.z, g.st.vit * (n ? 1.25 : .9), dt, pres, .7) !== 'non') { R.cible = 0; return true; }
+    R.cible = 0; if (n) { g.garde = 1; Sim.tourne(g, angle(cx / n - g.x, cz / n - g.z), dt, 7); } if (g.pv < g.st.pvm * .8 && g.ong > 0 && !(q.soin > 0)) { q.soin = 3; g.ong--; g.pv = Math.min(g.st.pvm, g.pv + SOIN.onguent * NIVEAU.bonus ** g.niv); dit('soinAllie', { k: g.k, x: g.x, z: g.z }); } if (q.soin > 0) { q.soin -= dt; if (q.soin > 1.4) { g.garde = 0; g.pose = 'bander'; } } if (!q.fait && q.pv0 < .55 && q.d > 4 && n) { q.fait = 1; reussi(g, 'recule'); } return true;
+  }
+  const agit = (g, dt, pres) => pret(g, 'acheve') ? acheve(g, dt, pres) : pret(g, 'couvre') ? couvre(g, dt, pres) : false;
+
+  /* ---------- ce qu'il en retient ---------- */
+  const retient = (g, o, q) => { const E = g.ec = g.ec || {}; E[o] = +borne((E[o] || 0) + q, -.35, .45).toFixed(3); };
+  function reussi(g, o, m) { const R = r(g); if (S.joue - (R.ordR ?? -9) < 1.2) return; R.ordR = S.joue; retient(g, o, .012); g.conf = +borne(g.conf + .002, 0, 1).toFixed(3); const H = R.ordH = R.ordH || {}; if (H[o] !== S.jour) { H[o] = S.jour; Destins.pousse(g, (DESTINS[g.k].poids || {})['o_' + o] || 0); } dit('ordreFait', { k: g.k, o, x: m ? m.x : g.x, z: m ? m.z : g.z }); const A = R.ordA = R.ordA || {}; if (S.joue - (A['f' + o] ?? -99) > 45 && !(R.motT > 0)) { A['f' + o] = S.joue; Camp.parle(g, OBEIT[g.k][o][4]); } }
+  /* il est tombé : à cause de l'ordre, ou parce qu'il ne l'a pas suivi */
+  function tombe(g) { const R = r(g), q = R.ord; if (g.grp !== 'elias') return; if (q && !q.non && q.t <= 0 && q.o !== 'recule') { retient(g, q.o, -.12); g.conf = +borne(g.conf - .05, 0, 1).toFixed(2); Camp.note('tenu', g.k, q.o); } else if (R.refus && R.refus.o === 'recule' && S.joue - R.refus.t < 30) { retient(g, 'recule', .28); R.regret = 1; Camp.note('ecoute', g.k); } lache(g); }
+  const merci = g => { const R = r(g); if (!R.regret) return ''; R.regret = 0; return OBEIT[g.k].regret; };
+  /* en un mot, pour l'affichage */
+  function etat(g) { const q = r(g).ord; if (g.terre > 0) return ['À terre', '#ff8a7d', '']; if (!q) return ['Vous suit', '#c3d0d1', '']; if (q.non) return ['N’en fait qu’à sa tête', '#ff9d8c', q.o]; if (q.t > 0 && q.f === 'grogne') return ['Hésite', '#e8d3a0', q.o]; return [ORDRES[q.o].etat, ORDRES[q.o].c, q.o]; }
+  const reprend = () => { M.ordT = -9; M.marque = 0; };
+  const MOT = { oui: 'volontiers', grogne: 'à contrecœur', non: 'refuse' };
+  return { reprend, donne, pas, agit, recule, ecoute, facon, escorte, utile, lache, reussi, tombe, merci, etat, MOT, EVE };
+})();
