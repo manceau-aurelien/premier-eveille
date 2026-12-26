@@ -33,7 +33,7 @@ const OBEIT = {
 
 const Ordres = (() => {
   const r = g => Camp.r(g), J = () => S.j, EVE = ['arme', 'bond', 'gratte', 'fonce', 'cabre'], pct = g => g.pv / Camp.stat(g).pvm;
-  const utile = () => S.lieu === 'donjon' || S.mo.some(m => m.surf), escorte = () => S.gens.filter(g => g.grp === 'elias' && g.vivant && g.lieu === S.lieu);
+  const utile = () => S.lieu !== 'surface' || S.mo.some(m => m.surf), escorte = () => S.gens.filter(g => g.grp === 'elias' && g.vivant && g.lieu === S.lieu);
   /* de 0 à 1 : à quel point il est prêt à faire ce qu'on lui demande */
   function ecoute(g, o) { const G = OBEIT[g.k].gout[o], p = pct(g); return borne(G + g.conf * .55 + ((g.ec || {})[o] || 0) + (g.fin === 'haut' ? .1 : g.fin === 'bas' ? -.15 : 0) + Camp.aisance(g) * .08 + (g.sauv ? .05 : 0) - (g.faim ? .08 : 0) + (p < .35 ? { acheve: -.25, couvre: -.15, recule: .3 }[o] : 0), 0, 1); }
   const facon = (g, o) => { const e = ecoute(g, o); return e >= .5 ? 'oui' : e >= .3 ? 'grogne' : 'non'; };
@@ -51,9 +51,9 @@ const Ordres = (() => {
   const pret = (g, o) => { const q = r(g).ord; return q && q.o === o && !q.non && q.t <= 0 ? q : null; };
 
   /* ---------- achève : attendre qu'une bête soit à terre, puis frapper juste ---------- */
-  const faible = m => m.pv < MONSTRES[m.t].pv * .6 || m.sonne > 0 || m.et === 'cabre';
+  const faible = m => m.pv < vieMax(m) * .6 || m.sonne > 0 || ['cabre', 'plante', 'echoue'].includes(m.et) || m.e && m.et === 'recup';
   function acheve(g, dt, pres) {
-    const R = r(g), j = J(); let c = null, b = 1e9; for (const m of S.mo) { if (m.pl || !Sim.memeLieu(m) || Math.abs(m.x - j.x) > 14 || Math.abs(m.z - j.z) > 14) continue; const v = m.id === M.marque, dj = dist(m, j), dg = dist(m, g), f = faible(m); if (!v && (m.et === 'calme' || dj > 9.5)) continue; if (!v && !f && !(dg < 1.9)) continue; if (dg > 5 && !M.L.libre(g.x, g.z, m.x, m.z, .05, M.L.mur) && !v) continue; const s = dg + m.pv / MONSTRES[m.t].pv * 5 - (v ? 30 : 0) - (f ? 4 : 0); if (s < b) { b = s; c = m; } }
+    const R = r(g), j = J(); let c = null, b = 1e9; for (const m of S.mo) { if (m.pl || !Sim.memeLieu(m) || Math.abs(m.x - j.x) > 14 || Math.abs(m.z - j.z) > 14) continue; const v = m.id === M.marque, dj = dist(m, j), dg = dist(m, g), f = faible(m); if (!v && (m.et === 'calme' || dj > 9.5)) continue; if (!v && !f && !(dg < 1.9)) continue; if (dg > 5 && !M.L.libre(g.x, g.z, m.x, m.z, .05, M.L.mur) && !v) continue; const s = dg + m.pv / vieMax(m) * 5 - (v ? 30 : 0) - (f ? 4 : 0); if (s < b) { b = s; c = m; } }
     g.attr = 1.25; if (!c) { R.fin = 0; Camp.derriere(g, dt, pres); return true; } R.fin = faible(c) ? 1 : 0; Camp.combat(g, c, dt, pres); return true;
   }
   /* ---------- couvre-moi : rester contre Elias, prendre ce qui vient dans son dos, couper les bonds ---------- */

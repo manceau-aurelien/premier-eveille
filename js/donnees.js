@@ -25,6 +25,18 @@ const MONSTRES = {
   rat: { n: 'Rat des Cryptes', pv: 11, ess: 5, r: .42, v: 4.7, sens: 9.5, mord: 13, dit: 'Il bondit droit devant lui. Manquez sa gueule, et son flanc est à vous.' },          // G : 5 Essences
   scarabee: { n: 'Scarabée Frondeur', pv: 74, ess: 50, r: 1.05, v: 2.1, sens: 11, charge: 26, dit: 'Sa carapace renvoie les lames. Son ventre, non. Une paroi l’assomme.' },     // G : 50 Essences
 };
+/* ---------- l'étage 2, « Le Ciel Renversé » : tout est « ~ » (le guide s'arrête à l'étage 1). Aucune n'a d'yeux : elles écoutent l'eau. Pas de Boss avant l'étage 10 (G) ---------- */
+Object.assign(MONSTRES, {
+  sterne: { n: 'Sterne Rasoir', pv: 68, ess: 25, r: .5, v: 6, e: 2, pique: 31, dit: 'On ne la voit que dans l’eau. Elle pique, jaillit à hauteur de poitrine, puis reste posée un instant : c’est là qu’il faut frapper. Un arbre l’assomme.' },
+  heron: { n: 'Héron Lancier', pv: 340, ess: 125, r: .6, v: 3.5, e: 2, lance: 66, aile: 36, dit: 'Il frappe là où l’eau a bougé, et son bec reste planté. Sa tête est alors à votre portée ; le reste du temps, vous n’avez que ses pattes. Une pierre jetée le trompe.' },
+  raie: { n: 'Raie des Nuées', pv: 1150, ess: 1000, r: 2.3, v: 3.4, e: 2, gueule: 3.4, saut: 112, retombe: 38, queue: 30, echoue: 6.4, dit: 'Quand le ciel s’assombrit sous vos pieds, courez. Elle saute dans la direction où elle nage : si elle retombe sur un îlot, elle est échouée.' },
+  etoile: { n: 'Étoile Filante', pv: 1, ess: 150, r: .45, v: .5, e: 2, dit: 'Il suffit de se pencher. À condition que l’eau n’ait pas bougé.' },
+  reflet: { n: 'Reflet', pv: 400, ess: 400, r: .42, e: 2, dit: 'Il porte exactement ce que vous portez : votre arme, votre force, votre Essence. Il se lève une fois par jour, au-dessus du soleil, et il se souvient de vous.' },
+});
+MONSTRES.rival = { n: 'Duel', pv: 100, ess: 0, r: .42, dit: '' };                      // quelqu'un des vingt, le temps d'un duel (clans.js) : jamais dans S.mo
+const vieMax = m => m.pvm || MONSTRES[m.t].pv;
+const PEUPLE2 = { 4: { sterne: 18, heron: 5, raie: 0, etoile: 3 }, 5: { sterne: 32, heron: 16, raie: 1, etoile: 4 }, 6: { sterne: 40, heron: 9, raie: 5, etoile: 5 } };   // 90 Sternes, 30 Hérons, 6 Raies, 12 Étoiles : environ 13 800 Essences par jour, contre 1 700 à l'étage 1
+const REFLET = { duree: 15, part: .165, min: 400, max: 3000, autre: 200 };           // il tient quinze secondes sous vos coups, et chacun des siens prend un sixième de votre vie, quel que soit votre niveau
 const PEUPLE = { 1: { slime: 150, rat: 20, scarabee: 0 }, 2: { slime: 40, rat: 80, scarabee: 1 }, 3: { slime: 10, rat: 100, scarabee: 9 } };                                    // G, section C.2
 /* prix : premier niveau ; suite : niveaux 2 et 3 (G, guide D.2 et D.3 ; « ~ » : le guide ne donne pas de prix). apport : ce que chaque niveau ajoute. Le Module montre le prix du niveau suivant mais cache son contenu (guide D.2). */
 const BATIMENTS = {

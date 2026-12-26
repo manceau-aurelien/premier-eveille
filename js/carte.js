@@ -132,7 +132,7 @@ const Carte = (() => {
   const planDe = b => PLANS[b.et ? 'etage' : b.t], dedans = (b, p, m = 0) => { const [a, c] = b.t === 'cabane' ? b.niv > 1 ? [2.35, 2.0] : [2.0, 1.8] : [PLANS[b.t].a, PLANS[b.t].b]; return Math.abs(p.x - b.x) < a + m && Math.abs(p.z - b.z) < c + m; }, places = (b, k) => { const P = PLANS[b.t]; return P ? P.p.map((q, i) => ({ ...q, i })).filter(q => (!k || q.k === k) && (q.n || 1) <= b.niv) : []; };
   const PLAINE = 44, GOUFFRE = { x: 0, z: -27 }, CHANTIER = 21;
   /* la zone lumineuse s'étend avec la ville */
-  const chantier = bat => Math.min(33, CHANTIER + 3 * bat.filter(b => b.t !== 'cabane').length);
+  const chantier = bat => Math.min(33, CHANTIER + 3 * bat.filter(b => b.t !== 'cabane').length + 1.3 * Math.max(0, bat.filter(b => b.t === 'cabane').length - 11));
   function surface(bat = []) { const L = new Lieu('surface', -50, -50, 50, 50, (x, z) => Math.hypot(x, z) < PLAINE + (fbm(x * .12, z * .12, 3) - .5) * 4 && !(z < -33.5)); L.deco = []; L.lum = []; L.tas = []; batis(L, bat); return L; }
   const EMPRISE = { cabane: [2.45, 2.25], auberge: [5.1, 3.7], infirmerie: [3.7, 3.1], maison: [3.0, 2.7], armurerie: [4.3, 3.4], entrainement: [5.3, 4.1], forge: [3.7, 3.2] };
   function batis(L, bat) {
