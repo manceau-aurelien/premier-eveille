@@ -22,11 +22,12 @@ const Ville = (() => {
 
   /* ---------- les places : un banc, un lit, un poste, pour une seule personne à la fois ---------- */
   const monde = (b, q) => ({ ...q, b, wx: b.x + q.x, wz: b.z + q.z, wax: b.x + q.ax, waz: b.z + q.az });
-  const libre = (b, q) => !(S.j.tient && S.j.tient.b === b && S.j.tient.i === q.i) && !Camp.occupe(b, q.i);
+  /* chez un invité, on ne sait des autres que l'endroit où ils sont assis */
+  const libre = (b, q) => !(S.j.tient && S.j.tient.b === b && S.j.tient.i === q.i) && (Duo.invite ? !S.gens.some(g => g.tient && Math.hypot(g.tient.x - b.x - q.x, g.tient.z - b.z - q.z) < .4) : !Camp.occupe(b, q.i));
   /* plusieurs feux, depuis que chaque clan a le sien : toutes les places à la fois */
   const libres = (t, k, s) => { if (t === 'feu') return Quartiers.feux().flatMap(b => Carte.places(b, k).filter(q => libre(b, q)).map(q => monde(b, q))); const b = bat(t); return b ? Carte.places(b, k).filter(q => (!s || q.s === s) && libre(b, q)).map(q => monde(b, q)) : []; };
   /* Elias s'installe */
-  function installe(q) { const j = S.j; j.tient = { b: q.b, i: q.i, k: q.k, s: q.s, x: q.wx, z: q.wz, a: q.a, y: q.y || 0, ax: q.wax, az: q.waz, t: 0 }; Object.assign(j, { x: q.wx, z: q.wz, a: q.a, but: null, att: null, esq: 0, v: 0 }); dit('installe', { k: q.k, s: q.s }); }
+  function installe(q) { const j = S.j; j.tient = { b: q.b, i: q.i, k: q.k, s: q.s, x: q.wx, z: q.wz, a: q.a, y: q.y || 0, ax: q.wax, az: q.waz, t: 0 }; Object.assign(j, { x: q.wx, z: q.wz, a: q.a, but: null, att: null, esq: 0, v: 0 }); if (Duo.invite) Duo.agit.place(q); dit('installe', { k: q.k, s: q.s }); }
   function leve() { const j = S.j, q = j.tient; if (!q) return; j.tient = null; j.x = q.ax; j.z = q.az; j.but = null; dit('leve', { k: q.k }); }
   const HALO = () => [1, 3, 4, 5][niv('infirmerie')] || 1;
   /* tant qu'il est assis, couché ou à l'exercice. Renvoie combien de fois le temps passe plus vite */
@@ -42,7 +43,7 @@ const Ville = (() => {
   /* ---------- à table ---------- */
   function commande(k, b) { const P = PLATS[k], j = S.j; if (!P || !b || b.niv < P.niv || j.ess < P.prix) return false; j.ess -= P.prix; j.plat = k; dit('paye', { n: P.prix }); dit('commande', { k }); return true; }
   function mange(k) {
-    const j = S.j, P = PLATS[k]; j.plat = ''; if (k === 'alcool') { j.ivre = 70; Sim.derive(); const L = voisins(); for (const g of L) { g.trauma = Math.max(0, +(g.trauma - .2).toFixed(2)); g.conf = +borne(g.conf + .05, 0, 1).toFixed(2); } const g = L.filter(g => (g.aveu || 0) < 2 && g.conf > .3).sort((a, b) => (a.aveu || 0) - (b.aveu || 0))[0]; dit('trinque', { n: L.length }); if (g) { dit('aveu', { k: g.k, i: g.aveu || 0 }); g.aveu = (g.aveu || 0) + 1; } return; }
+    const j = S.j, P = PLATS[k]; j.plat = ''; if (Duo.invite) Duo.agit.fait('mange', { v: k }); if (k === 'alcool') { j.ivre = 70; Sim.derive(); const L = voisins(); for (const g of L) { g.trauma = Math.max(0, +(g.trauma - .2).toFixed(2)); g.conf = +borne(g.conf + .05, 0, 1).toFixed(2); } const g = L.filter(g => (g.aveu || 0) < 2 && g.conf > .3).sort((a, b) => (a.aveu || 0) - (b.aveu || 0))[0]; dit('trinque', { n: L.length }); if (g && !Duo.invite) { dit('aveu', { k: g.k, i: g.aveu || 0 }); g.aveu = (g.aveu || 0) + 1; } return; }
     j.pv = Math.min(j.st.pvm, j.pv + P.pv * NIVEAU.bonus ** j.niv); j.faim = 0; if (P.tient) j.repu = S.jour + 1; if (P.fort) j.festin = S.jour + 1; Sim.derive(); for (const g of voisins()) g.conf = +borne(g.conf + .015, 0, 1).toFixed(3); dit('repas', { k });
   }
   /* ceux qui sont attablés près d'Elias */
@@ -68,7 +69,7 @@ const Ville = (() => {
 
   /* ---------- s'équiper, forger ---------- */
   /* une panoplie se révèle quand quelqu'un, n'importe qui, a vaincu ou cueilli la créature qu'elle imite (guide A.1.5) */
-  const connue = k => { const b = PANOPLIES[k].bete; return (S.tue[b] || 0) > 0 || S.gens.some(g => (g.tue[b] || 0) > 0); };
+  const connue = k => { if (Duo.invite && S.conn) return S.conn.includes(k); const b = PANOPLIES[k].bete; return (S.tue[b] || 0) > 0 || S.gens.some(g => (g.tue[b] || 0) > 0); };
   const qualite = k => (S.j.q || {})[k] ?? (ARMES[k].pan ? 4 : k === 'poignard_r' || k === 'stalagmite' || k === 'mains' ? 0 : 1), fg = k => (S.j.fg || {})[k] || 0, facteur = k => QUALITE[qualite(k)].k * (1 + FORGE.k * fg(k)), COURT = { poignard_f: 'Poignard', masse: 'Masse' }, nomNeuf = (k, q) => (q > 1 && COURT[k] || ARMES[k].n) + (q === 3 && k.startsWith('poignard') ? QUALITE[q].nm : QUALITE[q].n), nomArme = k => nomNeuf(k, qualite(k)) + (fg(k) ? ' +' + fg(k) : '');
   function acheteArme(k, q) { const j = S.j, pan = ARMES[k] && ARMES[k].pan; if (pan) q = 4; const Q = QUALITE[q]; if (!ARMES[k] || (pan ? niv('armurerie') < 2 || !connue(pan) : q > niv('armurerie') + 1) || j.ess < Q.prix || (j.armes.includes(k) && qualite(k) >= q)) return false; j.ess -= Q.prix; j.q = j.q || {}; j.q[k] = q; if (!j.armes.includes(k)) j.armes.push(k); if (k === 'poignard_f') j.armes = j.armes.filter(a => a !== 'poignard_r'); if (k === 'masse' || k === 'hache') j.armes = j.armes.filter(a => a !== 'stalagmite'); Sim.prend(k); dit('paye', { n: Q.prix }); dit('achat', { k }); return true; }
   function acheteArmure(k) { const j = S.j, A = ARMURES[k]; if (!A || A.niv > niv('armurerie') || A.pan && !connue(A.pan) || j.ess < A.prix || j.armure === k) return false; j.ess -= A.prix; j.armure = k; j.fa = 0; Sim.derive(); dit('paye', { n: A.prix }); dit('achat', { k }); return true; }
