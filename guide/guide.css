@@ -1,0 +1,118 @@
+/* PREMIER ÉVEILLÉ — le guide. La page descend comme Elias : la brume de la surface, la roche de l'étage 1, le ciel de l'étage 2. Couleurs relevées sur les images du jeu, polices du jeu. */
+:root {
+  --r: 'Récit', 'EB Garamond', Garamond, Georgia, serif; --d: 'Donnée', Inter, system-ui, sans-serif;
+  --brume: #c4c7cf; --roche: #05090c; --ciel: #bfd9e4;
+  --fond: var(--brume); --encre: #16181f; --doux: #3b3f4b; --trait: rgba(22, 24, 31, .3); --prix: #7a3a0e; --lien: #0d4a5c; --voile: rgba(255, 255, 255, .3);
+  --g: clamp(20px, 5vw, 64px); --m: var(--g);
+}
+.etage1, .voile, footer { --fond: var(--roche); --encre: #e8f0ee; --doux: #a9b8b6; --trait: rgba(200, 225, 228, .24); --prix: #ffc27d; --lien: #a9e6f5; --voile: rgba(255, 255, 255, .06) }
+.etage2 { --fond: var(--ciel); --encre: #0a2230; --doux: #274756; --trait: rgba(10, 34, 48, .28); --prix: #7f3605; --lien: #0b4e68 }
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100% }
+body { background: var(--roche); color: var(--encre); font: 400 17px/1.55 var(--d); overflow-x: clip }
+[hidden] { display: none !important } img, svg { display: block; max-width: 100%; height: auto } ul, ol { list-style: none; padding: 0 }
+a { color: var(--lien); text-underline-offset: .18em; text-decoration-thickness: 1px } b { font-weight: 700 }
+:focus-visible { outline: 2px solid var(--lien); outline-offset: 3px; border-radius: 2px }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.saut { position: absolute; left: 12px; top: -60px; z-index: 9; padding: 10px 16px; background: #16181f; color: #fff } .saut:focus { top: 12px }
+kbd { display: inline-block; min-width: 1.8em; padding: 0 .45em; border: 1px solid currentColor; border-radius: 4px; font: 700 .8em/1.6 var(--d); text-align: center; white-space: nowrap }
+.monde { background: var(--fond); color: var(--encre); position: relative }
+.bloc { margin-left: var(--m); margin-right: var(--g); max-width: 1180px; padding: clamp(56px, 8vw, 116px) 0 0 } .monde > .bloc:last-of-type { padding-bottom: clamp(64px, 8vw, 120px) }
+
+/* ---------- l'ouverture ---------- */
+.ouverture { position: relative; height: 100svh; min-height: 560px; background: var(--brume) }
+.ouverture > img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; -webkit-mask-image: linear-gradient(#000 78%, transparent 99%); mask-image: linear-gradient(#000 78%, transparent 99%) }
+.ouverture .mot { position: absolute; left: var(--m); top: clamp(28px, 9vh, 104px); width: min(46vw, 640px) }
+.ouverture h1 { font: 400 clamp(50px, 7vw, 122px)/.92 var(--r); letter-spacing: -.018em; margin: clamp(16px, 5vh, 54px) 0 clamp(26px, 5vh, 50px); text-wrap: balance }
+.ouverture .mot > p:last-child { font: 400 clamp(19px, 1.45vw, 24px)/1.42 var(--r); max-width: 25em }
+.jeu a { font: 400 22px/1.2 var(--r); color: inherit; text-decoration: none; border-bottom: 1px solid var(--trait) } .jeu a:hover { border-color: currentColor }
+
+/* ---------- titres et textes ---------- */
+.tete { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--trait); margin-bottom: 26px }
+h2 { font: 400 clamp(40px, 4.8vw, 70px)/1 var(--r); letter-spacing: -.012em; text-wrap: balance } .quand { font: 400 21px/1.2 var(--r); color: var(--doux); white-space: nowrap }
+h3 { font: 400 27px/1.18 var(--r); margin: 0 0 10px; text-wrap: balance } h3:not(:first-child) { margin-top: 34px } h3.grand { font-size: clamp(30px, 3vw, 42px); margin: 74px 0 26px }
+h4 { font: 400 30px/1.1 var(--r) } p { max-width: 62ch; text-wrap: pretty } .intro { font: 400 clamp(21px, 1.7vw, 25px)/1.42 var(--r); max-width: 37em; margin-bottom: 34px; text-wrap: pretty } .cite { font-style: italic; margin-bottom: 20px }
+.note { font-size: 15px; color: var(--doux); margin-top: 14px } .note.seul { font-size: 17px; margin: 26px 0 0; max-width: 70ch }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 28px clamp(32px, 4.6vw, 68px); margin-top: 46px; align-items: start } p + .gestes { margin-top: 8px }
+figure img { width: 100% } figcaption { font-size: 15px; color: var(--doux); margin-top: 10px; max-width: 60ch }
+.carnet blockquote { margin: 0; padding: 30px clamp(22px, 3vw, 44px) 34px; background: var(--voile); border-radius: 6px; font: italic 400 clamp(20px, 1.6vw, 23px)/1.45 var(--r) } .carnet blockquote p + p { margin-top: 14px } .carnet .jour { font: 400 27px/1.2 var(--r) } .carnet .jour span { color: var(--doux); font-size: 19px; margin-left: 10px }
+.large { width: calc(100vw - var(--m)); margin-top: 46px } .tete + .large { margin-top: 0 } .large img { max-height: 88vh; object-fit: cover }
+
+/* ---------- une minute ---------- */
+.minute > div { display: grid; grid-template-columns: minmax(200px, 300px) 1fr auto; gap: 8px 30px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--trait) } .tete + .minute { margin-top: -26px }
+.minute dt { font: 400 clamp(28px, 2.7vw, 38px)/1.08 var(--r) } .minute a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .3s } .minute a:hover, .minute a:focus-visible { background-size: 100% 1px }
+.minute dd { max-width: 58ch; text-wrap: pretty } .minute .q { color: var(--doux); font-size: 15px; white-space: nowrap; text-align: right }
+.partie { margin-top: 30px; padding: 18px 22px 16px; background: var(--voile); border-radius: 6px; display: grid; gap: 10px } .partie p { font: 400 22px/1.35 var(--r); max-width: none } .partie > div { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center } .partie small { font-size: 14.5px; color: var(--doux) } .partie label { display: flex; align-items: center; gap: 8px; cursor: pointer } .partie input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--lien) }
+button, select { font: 400 16px/1.3 var(--d); color: inherit; background: none; border: 1px solid currentColor; border-radius: 5px; padding: 9px 17px; cursor: pointer } button:hover { background: var(--encre); color: var(--fond) } select { padding: 8px 10px; background: var(--fond) }
+
+/* ---------- le clavier et la souris ---------- */
+.commandes { display: flex; gap: clamp(28px, 5vw, 76px); align-items: center } .clavier { --k: 91px; --e: 6px } .clavier ul { display: flex; gap: var(--e); margin-bottom: var(--e) } .clavier .bas { padding-left: calc(3.25 * (var(--k) + var(--e))) }
+.t { flex: none; width: calc(var(--u) * var(--k) + (var(--u) - 1) * var(--e)); height: 72px; padding: 8px 8px 9px; border-radius: 7px; display: flex; flex-direction: column; justify-content: space-between } .t b { font: 700 17px/1 var(--d) } .t span { font: 400 13px/1.15 var(--d) }
+.t.marche, .legende .marche::before { background: #1d212b } .t.bat, .legende .bat::before { background: #7c2a25 } .t.ordre, .legende .ordre::before { background: #1f4a66 } .t.marche, .t.bat, .t.ordre { color: #f4f6f5 } .t.autre, .legende .autre::before { box-shadow: inset 0 0 0 1.5px var(--encre) } .t.rien { box-shadow: inset 0 0 0 1px rgba(22, 24, 31, .2) } .t.rien b { color: rgba(22, 24, 31, .42); font-weight: 400 }
+.souris { width: 214px; flex: none } .souris .corps { fill: none; stroke: var(--encre); stroke-width: 2 } .souris .g { fill: #7c2a25 } .souris .d { fill: #1d212b } .souris .m { fill: var(--brume); stroke: var(--encre); stroke-width: 2 } .souris text { font: 400 14.5px var(--d); fill: var(--encre) } .souris .l { fill: #f4f6f5 } .souris .e { font-weight: 700 }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 20px; font-size: 15px } .legende li { display: flex; align-items: center; gap: 9px } .legende li::before { content: ''; width: 16px; height: 16px; border-radius: 4px }
+.quatre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 34px; margin-top: 52px } .quatre h3 { font-size: 24px } .quatre p { font-size: 15.5px }
+
+/* ---------- listes, états « fait » ---------- */
+.gestes li { position: relative; padding: 5px 0 5px 27px; max-width: 62ch } .gestes li::before { content: ''; position: absolute; left: 0; top: 1.18em; width: 13px; height: 1px; background: currentColor } .lit .gestes [data-f]::before { top: .72em; width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 50%; background: none } .lit .gestes .oui::before { background: currentColor }
+.fait { display: inline-block; font: 700 12.5px/1 var(--d); padding: 4px 8px; margin-left: 8px; border-radius: 20px; background: var(--encre); color: var(--fond); vertical-align: .12em; white-space: nowrap } .estompe .oui { opacity: .4 }
+.rang { display: grid; grid-template-columns: 58px 1fr auto; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--trait) } .ico { width: 56px; height: 56px; object-fit: contain } .rang b { display: block; font: 400 21px/1.2 var(--r) } .rang div > span { display: block; font-size: 14.5px; line-height: 1.4; color: var(--doux) } .rang em { font: 400 26px/1 var(--r); font-style: normal; color: var(--prix); text-align: right; white-space: nowrap; font-variant-numeric: lining-nums } .rang em small { display: block; font: 400 13px/1.3 var(--d) }
+table { width: 100%; border-collapse: collapse } th { text-align: left; font-weight: 400 } thead th { font-size: 15px; color: var(--doux); padding: 0 24px 8px 0; vertical-align: bottom } tbody th, td { padding: 13px 24px 13px 0; border-top: 1px solid var(--trait); vertical-align: baseline } tbody th { font: 400 28px/1.15 var(--r) }
+.stats tbody th { width: 190px } .stats td { width: 40% }
+.pouvoirs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 34px; margin-top: 34px } .pouvoirs li { display: grid; grid-template-columns: 60px 1fr; gap: 15px; align-items: start } .pouvoirs i { width: 60px; height: 60px; padding: 10px; border-radius: 50%; background: #12161f } .pouvoirs b { display: block; font: 400 22px/1.15 var(--r) } .pouvoirs span { display: block; font-size: 15px; line-height: 1.45; color: var(--doux); margin-top: 4px }
+
+/* ---------- le camp ---------- */
+.ultimatum { display: grid; grid-template-columns: 1fr 1fr; gap: 28px clamp(32px, 4.6vw, 68px); align-items: end; margin-top: 60px } .ultimatum p + p { margin-top: 10px } .ultimatum ol { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; align-items: end; gap: 20px } .ultimatum i { display: block; width: var(--c); height: var(--c); background: var(--encre); margin-bottom: 12px } .ultimatum li b { display: block; font: 400 34px/1 var(--r); font-variant-numeric: lining-nums } .ultimatum li span:not(.fait) { display: block; font-size: 14.5px; color: var(--doux); margin-top: 5px } .ultimatum .fait { margin: 8px 0 0 }
+.lieux { display: grid; grid-template-columns: 1fr 1fr; gap: 58px clamp(28px, 4vw, 56px) } .lieu > img { width: 100%; aspect-ratio: 16 / 8.6; object-fit: cover } .lieu header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 16px } .lieu h4 { font-size: 34px } .prix { color: var(--prix); font-size: 14.5px; white-space: nowrap } .prix b { font: 400 29px/1 var(--r); font-variant-numeric: lining-nums } .cond { color: var(--doux); font-size: 15px; margin: 3px 0 8px } .niv { font-size: 15px; line-height: 1.5; color: var(--doux); margin-top: 8px; padding-left: 27px }
+
+/* ---------- les autres, les clans ---------- */
+.gens { display: grid; grid-template-columns: repeat(5, 1fr); gap: 34px 26px } .gens img { width: 132px; height: 132px; border-bottom: 1px solid var(--encre) } .gens b { display: block; font: 400 24px/1.1 var(--r); margin: 10px 0 3px } .gens span { display: block; font-size: 14.5px; line-height: 1.42; color: var(--doux) }
+.couleurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 40px; margin-top: 60px } .couleurs li { display: grid; grid-template-columns: 72px 1fr; gap: 20px; align-items: start } .ban { width: 72px } .couleurs h3 { font-size: 32px; margin: 0 } .chef { color: var(--doux); font-size: 15px; margin-bottom: 6px } .couleurs p:last-child { font: 400 20px/1.35 var(--r) }
+.lois div { padding: 12px 0; border-top: 1px solid var(--trait) } .lois dt { font: 400 24px/1.15 var(--r) } .lois dd { font-size: 15.5px; color: var(--doux) }
+.corps { display: grid; grid-template-columns: 1fr 1.45fr; gap: 28px clamp(32px, 4vw, 60px); align-items: center; margin-top: 64px } .gestuelle { margin-top: 34px } .gestuelle tbody th { font-size: 22px; width: 24% } .gestuelle td { width: 38%; font-size: 15.5px } .gestuelle td b { display: block }
+.inverse { margin-top: 64px }
+
+/* ---------- l'étage 1 ---------- */
+.coupe { width: 100%; height: clamp(46px, 6vw, 96px); background: var(--brume); fill: var(--roche); margin-bottom: -1px }
+.plein img { width: 100%; max-height: 100vh; object-fit: cover } .etage1 .plein { margin-bottom: clamp(-190px, -11vw, -60px) } .etage1 .plein img { -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 62%, transparent 98%); mask-image: linear-gradient(transparent, #000 22%, #000 62%, transparent 98%) } .etage1 .plein + .bloc { position: relative; padding-top: 0 }
+.zones { display: grid; gap: 14px; margin-top: 44px } .zone { position: relative; width: calc(100vw - var(--m)) } .zone img { width: 100%; height: clamp(320px, 38vw, 640px); object-fit: cover } .zone > div { position: absolute; left: 0; bottom: 0; right: 0; padding: 120px var(--g) 28px 0; background: linear-gradient(0deg, rgba(5, 9, 12, .94) 8%, rgba(5, 9, 12, .62) 48%, transparent) } .zone h3 { font-size: clamp(32px, 3.4vw, 50px); margin: 0 } .peuple { color: var(--prix); font-size: 17px; margin: 5px 0 4px }
+.betes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 28px } .bete img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover } .bete h3, .bete h4 { font: 400 30px/1.1 var(--r); margin: 15px 0 0 } .butin { color: var(--prix); margin: 3px 0 5px } .bete p:last-of-type { font-size: 16px }
+.ordres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-bottom: 30px } .ordres li { border-top: 3px solid var(--c); padding-top: 18px } .ordres kbd { font-size: 20px; color: var(--c) } .ordres h3 { font-size: 32px; margin: 12px 0 6px }
+
+/* ---------- le voile ---------- */
+.voile { position: relative; background: var(--roche); color: var(--encre) } .voile > img { width: 100%; height: 100vh; min-height: 560px; object-fit: cover; object-position: 46% 60%; -webkit-mask-image: linear-gradient(transparent, #000 16%); mask-image: linear-gradient(transparent, #000 16%) }
+.voile .mot { position: absolute; left: 0; right: 0; bottom: 0; top: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 0 clamp(40px, 9vh, 110px) var(--g); background: linear-gradient(90deg, rgba(5, 9, 16, .86) 14%, rgba(5, 9, 16, .5) 32%, transparent 46%) } .voile h2 { max-width: 6.4em } .voile p { font: 400 21px/1.4 var(--r); max-width: 21em; margin: 16px 0 24px } .voile .mot > div { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center }
+#franchir, #plonger { font: 400 22px/1.2 var(--r); padding: 12px 24px; background: #e9f7fa; color: #0a1a24; border-color: #e9f7fa } #franchir:hover, #plonger:hover { background: #fff }
+
+/* ---------- l'étage 2 ---------- */
+.etage2 .plein img { -webkit-mask-image: linear-gradient(#000 66%, transparent); mask-image: linear-gradient(#000 66%, transparent) } .etage2 .plein + .bloc { padding-top: 26px }
+.defile { overflow-x: auto; margin: 0 0 6px } .rides { width: 100%; min-width: 700px; max-width: 1040px } .rides path { fill: none; stroke: #0b5f80; stroke-width: 2.4; stroke-linecap: round } .rides circle { fill: var(--encre) } .rides text { font: 400 16px var(--d); fill: var(--encre) } .rides .nom { font: 400 20px var(--r) } .rides .val { fill: var(--doux) } .rides g:hover path { stroke: #7f3605 }
+.cinq { grid-template-columns: repeat(6, 1fr) } .cinq .bete { grid-column: span 2 } .cinq .bete:nth-child(-n+2) { grid-column: span 3 } .cinq .bete:nth-child(-n+2) img { aspect-ratio: 16 / 9 }
+.peuples { margin-top: 56px; max-width: 760px } .peuples caption { text-align: left; font: 400 27px/1.2 var(--r); padding-bottom: 14px } .peuples td { font: 400 25px/1 var(--r); font-variant-numeric: lining-nums tabular-nums } .peuples tbody th { font-size: 24px }
+.fin { position: relative } .fin img { width: 100%; height: 100vh; min-height: 520px; object-fit: cover; -webkit-mask-image: linear-gradient(transparent, #000 20%); mask-image: linear-gradient(transparent, #000 20%) } .fin .mot { position: absolute; left: var(--m); bottom: clamp(30px, 8vh, 90px); padding: 24px 28px 26px; background: rgba(6, 16, 24, .74); color: #f0f7f9; border-radius: 6px } .fin p { font: 400 clamp(30px, 3.2vw, 46px)/1.1 var(--r); margin-bottom: 18px }
+footer { background: var(--roche); color: var(--doux); padding: 34px var(--g) 40px var(--m); font-size: 15px; display: grid; gap: 4px }
+
+/* ---------- le fil, à gauche : où l'on en est de la descente ---------- */
+.fil { display: none }
+@media (min-width: 1300px) {
+  :root { --m: clamp(250px, 17.5vw, 340px) }
+  /* en « différence », le texte reste lisible sur la brume comme sur la roche, même au ras de la coupe */ .fil { display: block; position: fixed; z-index: 5; left: 36px; top: 50%; transform: translateY(-50%); width: 178px; font-size: 14.5px; color: #fff; mix-blend-mode: difference; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s } .fil.vu { opacity: 1; visibility: visible }
+  .fil p { font: 400 20px/1.2 var(--r); margin: 16px 0 5px } .fil ul { border-left: 1px solid } .fil a { display: block; color: inherit; text-decoration: none; padding: 3px 0 3px 14px; margin-left: -1px; opacity: .86; border-left: 3px solid transparent } .fil a:hover { opacity: 1 } .fil .ici { opacity: 1; font-weight: 700; border-left-color: currentColor }
+  .ouverture > img { object-position: 60% 60% }
+}
+@media (max-width: 1180px) { .commandes { flex-wrap: wrap } .clavier { --k: 72px } .quatre { grid-template-columns: 1fr 1fr } .pouvoirs { grid-template-columns: 1fr 1fr } .gens { grid-template-columns: repeat(4, 1fr) } }
+@media (max-width: 860px) {
+  body { font-size: 16.5px } .deux, .lieux, .corps, .ultimatum, .couleurs, .ordres, .betes { grid-template-columns: minmax(0, 1fr) } .cinq .bete, .cinq .bete:nth-child(-n+2) { grid-column: auto } .gens { grid-template-columns: repeat(3, 1fr) } .inverse figure { order: 2 }
+  .minute > div { grid-template-columns: 1fr auto } .minute .t2, .minute dd:not(.q) { grid-column: 1 / 3; grid-row: 2 } .minute .q { white-space: normal; max-width: 11em }
+  .ouverture .mot { width: auto; right: var(--g); top: 26px } .ouverture > img { position: absolute; bottom: 0; height: 80%; object-position: 76% 100%; -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 80%, transparent 99%); mask-image: linear-gradient(transparent, #000 26%, #000 80%, transparent 99%) } .ouverture h1 { margin: 26px 0 14px; max-width: 6.5em } .ouverture .mot > p:last-child { max-width: 24em }
+  .souris { display: none } .clavier { width: 100% } .clavier ul, .clavier .bas { flex-direction: column; gap: 0; margin: 0; padding: 0 } .t { width: auto; height: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; padding: 7px 12px; margin-bottom: 4px } .t.rien { display: none } .t b { min-width: 3.4em; font-size: 16px } .t span { font-size: 16px }
+  .zone img { height: 62vw } .zone > div { position: static; padding: 14px var(--g) 26px 0; background: none } .zones { gap: 26px } .stats thead, .gestuelle thead { display: none } .stats tr, .gestuelle tr { display: block; border-top: 1px solid var(--trait); padding: 14px 0 } .stats th, .stats td, .gestuelle th, .gestuelle td { display: block; width: auto !important; border: 0; padding: 2px 0 } .gestuelle td { padding-top: 8px } .gestuelle td:nth-child(2) b::before { content: 'À droite : ' } .gestuelle td:nth-child(3) b::before { content: 'À gauche : ' }
+  .voile > img { height: 74vh } .voile .mot { position: relative; top: auto; padding: 0 var(--g) 60px; background: none; margin-top: -40px } .voile p { max-width: 33em } .fin .mot { right: var(--g) } .peuples tbody th { font-size: 20px } td, .peuples td { padding-right: 12px } .tete { flex-wrap: wrap; gap: 6px 20px }
+}
+@media (max-width: 520px) { .lieu header { flex-wrap: wrap; gap: 0 16px } .lieu h4 { font-size: 31px } .peuples th, .peuples td { padding-right: 6px } .peuples thead th { font-size: 14px } .peuples tbody th { font-size: 19px } .rang { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 10px } .rang .ico { width: 48px; height: 48px } .gens { grid-template-columns: 1fr 1fr } .quatre, .pouvoirs { grid-template-columns: 1fr } .gens img { width: 112px; height: 112px } .ultimatum ol { gap: 12px } .ultimatum li b { font-size: 27px } .ultimatum i { width: calc(var(--c) * .72); height: calc(var(--c) * .72) } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } *, *::before { transition: none !important } }
+/* l'étage 3 */
+.etage3 { --fond: #14100d; --encre: #f0e7d8; --doux: #b9ab95; --trait: rgba(232, 210, 170, .26); --prix: #ffc27d; --lien: #ffd9a0; --voile: rgba(255, 240, 210, .06) } .etage3 .plein img { -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent) } .etage3 .plein + .bloc { padding-top: 26px }
+.voile.trois { background: #0c1c26 } .panoplies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin: 26px 0 30px } .panoplies li { list-style: none; border-top: 3px solid var(--c); padding-top: 16px } .panoplies li > div { display: flex; gap: 10px; margin-bottom: 10px } .panoplies h4 { font: 400 25px/1.2 var(--r); margin-bottom: 6px } .panoplies .butin small { display: block; font: 400 13.5px/1.4 var(--d); color: var(--doux) } .etage3 .fin .mot { max-width: 520px } @media (max-width: 760px) { .etage3 .fin img { object-position: 76% 50% } } .etage3 .fin .gestes { margin: 0 }
+@media (max-width: 900px) { .panoplies { grid-template-columns: 1fr } }
+@media print { .fil, .partie, .voile, .fin { display: none } .monde { background: none; color: #000 } }
