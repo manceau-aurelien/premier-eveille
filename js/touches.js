@@ -2,8 +2,8 @@
 /* PREMIER ÉVEILLÉ — les commandes, toutes réglables (clavier et boutons de souris). On retient la place de la touche (code) et ce qui est écrit dessus. */
 const Touches = (() => {
   const G = {
-    'Marcher': [['haut', 'Vers le haut', 'KeyW', 'Z'], ['bas', 'Vers le bas', 'KeyS', 'S'], ['gauche', 'Vers la gauche', 'KeyA', 'Q'], ['droite', 'Vers la droite', 'KeyD', 'D'], ['marche', 'Aller vers le pointeur (maintenir)', 'Mouse2', 'Clic droit'], ['doux', 'À pas feutrés, sans bruit (maintenir)', 'ShiftLeft', 'Maj']],
-    'Se battre': [['att', 'Frapper vers le pointeur (maintenir)', 'Mouse0', 'Clic gauche'], ['esq', 'Esquiver', 'Space', 'Espace'], ['jet', 'Lancer une pierre ou un couteau', 'KeyQ', 'A'], ['comp', 'Compétence unique', 'KeyR', 'R'], ['soin', 'Se soigner (onguent, puis potion)', 'KeyF', 'F'], ['arme', 'Arme suivante', 'KeyC', 'C']],
+    'Marcher': [['haut', 'Vers le haut', 'KeyW', 'Z'], ['bas', 'Vers le bas', 'KeyS', 'S'], ['gauche', 'Vers la gauche', 'KeyA', 'Q'], ['droite', 'Vers la droite', 'KeyD', 'D'], ['marche', 'Aller vers le pointeur (maintenir)', 'KeyR', 'R'], ['doux', 'À pas feutrés, sans bruit (maintenir)', 'ShiftLeft', 'Maj']],
+    'Se battre': [['att', 'Frapper vers le pointeur (maintenir)', 'Mouse0', 'Clic gauche'], ['esq', 'Esquiver', 'Space', 'Espace'], ['jet', 'Lancer une pierre ou un couteau', 'KeyQ', 'A'], ['comp', 'Compétence unique (le pouvoir)', 'Mouse2', 'Clic droit'], ['soin', 'Se soigner (onguent, puis potion)', 'KeyF', 'F'], ['arme', 'Arme suivante', 'KeyC', 'C']],
     'Commander ses compagnons': [['acheve', 'Achève (visez une bête pour la désigner)', 'KeyX', 'X'], ['couvre', 'Couvre-moi', 'KeyV', 'V'], ['recule', 'Recule', 'KeyB', 'B']],
     'Le reste': [['act', 'Toucher, ramasser, parler', 'KeyE', 'E'], ['etat', 'Voir son état et la carte (maintenir)', 'Tab', 'Tab']],
   };

@@ -13,7 +13,7 @@ const Sim = (() => {
     Ville.reprend(); lieux(); peuple(true); derive(); Camp.reprend(); Ciel.reprend(); return S;
   }
   function lieux() { M.lieux.donjon = M.lieux.donjon || Carte.etage(); M.lieux.etage2 = M.lieux.etage2 || Ciel.lieu(); M.lieux.surface = Carte.surface(S.bat); M.L = M.lieux[S.lieu]; if (!S.tas) S.tas = M.lieux.donjon.tas.map(() => 3); M.proj = []; }
-  function reprend(o) { S = o; S.j.jet = S.j.jet || 'pierre'; for (const k in MONSTRES) S.tue[k] = S.tue[k] || 0; Ville.reprend(); lieux(); for (const m of S.mo) nettoie(m); derive(); Camp.reprend(); Ciel.reprend(); }
+  function reprend(o) { S = o; M.terre = null; S.j.jet = S.j.jet || 'pierre'; for (const k in MONSTRES) S.tue[k] = S.tue[k] || 0; Ville.reprend(); lieux(); for (const m of S.mo) nettoie(m); derive(); Camp.reprend(); Ciel.reprend(); }
   const nettoie = m => { m.tm = 0; m.alerte = 0; if (m.e) return Ciel.nettoie(m); m.et = 'calme'; m.sonne = 0; };
   /* ce qui se déduit des points */
   function derive() {
@@ -55,7 +55,7 @@ const Sim = (() => {
   const affame = v => { const j = S.j; if (!!j.faim === !!v) return; j.faim = v ? 1 : 0; derive(); if (v) dit('faim'); };
   /* où l'on dort change la nuit : une paillasse, un vrai lit, ou le halo de l'Infirmerie */
   function aube(dormi, ou) {
-    const j = S.j; Camp.finDuJour(); S.jour++; S.h = 0; M.nuitDite = 0; j.fatigue = dormi ? 0 : 1; j.soins = []; if (dormi) { const s = j.st; j.pv = Math.min(s.pvm, j.pv + (55 + 9 * s.r) * NIVEAU.bonus ** j.niv * (ou === 'infirmerie' ? Ville.HALO() : ou === 'maison' ? 1.8 : 1)); j.saigne = 0; j.mana = s.manam; } if (ou === 'maison') j.repos = S.jour; j.ivre = 0; derive(); Camp.nuit(); affame(j.repu >= S.jour ? 0 : 1);
+    const j = S.j; M.terre = null; Camp.finDuJour(); S.jour++; S.h = 0; M.nuitDite = 0; j.fatigue = dormi ? 0 : 1; j.soins = []; if (dormi) { const s = j.st; j.pv = Math.min(s.pvm, j.pv + (55 + 9 * s.r) * NIVEAU.bonus ** j.niv * (ou === 'infirmerie' ? Ville.HALO() : ou === 'maison' ? 1.8 : 1)); j.saigne = 0; j.mana = s.manam; } if (ou === 'maison') j.repos = S.jour; j.ivre = 0; derive(); Camp.nuit(); affame(j.repu >= S.jour ? 0 : 1);
     if (S.jour > S.quota.fin) jugement(); if (!S.vague && S.gens.length && (S.quota.reussis || 0) > 1) Camp.arrivee(); peuple(false); dit('aube', { jour: S.jour, dormi });
   }
   function jugement() {
@@ -65,10 +65,14 @@ const Sim = (() => {
 
   /* ---------- blesser, soigner, mourir ---------- */
   function subit(q, src, o = {}) {
-    const j = S.j; if (M.fin || j.iv > 0 || M.dieu) return 0; if (M.ecorce > 0) { dit('pare', { x: j.x, z: j.z }); if (src && src.pv > 0) blesse(src, 5 + S.j.st.r * 1.6 + (S.j.comp.n - 1) * 2, { eff: {}, perce: 1, k: 'ecorce' }); effort('r', q * .12); maitrise(1.2); return 0; }
+    const j = S.j; if (M.fin || M.terre || j.iv > 0 || M.dieu) return 0; if (M.ecorce > 0) { dit('pare', { x: j.x, z: j.z }); if (src && src.pv > 0) blesse(src, 5 + S.j.st.r * 1.6 + (S.j.comp.n - 1) * 2, { eff: {}, perce: 1, k: 'ecorce' }); effort('r', q * .12); maitrise(1.2); return 0; }
     const r = Math.max(o.min || 0, q * j.st.red * (S.gens.length || 1 ? 1 : 1)); j.pv -= r; M.touche = 0; effort('r', r * (o.er ?? .3)); if (!o.muet) dit('touche', { x: j.x, z: j.z, q: r, sx: src ? src.x : j.x, sz: src ? src.z : j.z, k: o.k || 'coup' }); if (o.saigne && j.saigne < 1) { const d = o.saigne / (1 + .28 * j.st.r); if (d > 1.6) { j.saigne = d; dit('saigne'); } } if (j.pv <= 0) { if (src && src.t === 'rival') { j.pv = 1; Clans.finDuel(false); return r; } meurt(src, o); } return r;
   }
-  function meurt(src, o) { const j = S.j; j.pv = 0; M.fin = 1; S.morts++; dit('mort', { x: j.x, z: j.z, par: o.k === 'acide' ? 'slime' : src ? src.t : o.k }); }
+  /* à terre : si quelqu'un est assez près, et tient assez à lui, il accourt (Camp.sauveur, une fois par jour). Sinon, c'est la fin */
+  function meurt(src, o) { const j = S.j, par = o.k === 'acide' ? 'slime' : src ? src.t : o.k, qui = Camp.sauveur(); if (!qui) return acheve(par); j.pv = 1; j.saigne = 0; M.ful = false; Object.assign(j, { att: null, but: null, esq: 0, charge: 0, canal: 0, v: 0 }); M.terre = { t: 16, qui, par, aide: 0 }; dit('aTerre', { k: qui, x: j.x, z: j.z }); }
+  function acheve(par) { const j = S.j; M.terre = null; j.pv = 0; M.fin = 1; S.morts++; dit('mort', { x: j.x, z: j.z, par }); }
+  function gisant(dt) { const T = M.terre, g = Camp.de(T.qui); T.t -= dt; if (!g || !g.vivant || g.terre > 0 || g.lieu !== S.lieu) T.qui = Camp.sauveur(T.qui); if (T.t <= 0 || !T.qui) acheve(T.par); }
+  function debout(g) { const j = S.j; M.terre = null; j.pv = Math.round(j.st.pvm * .35); j.iv = 2; j.releve = S.jour; M.touche = 0; dit('releveE', { k: g.k, x: j.x, z: j.z }); }
   /* accoutumance (guide A.2.4) : 100 %, 50 %, 25 % si on enchaîne */
   function soigne(k) { const j = S.j, c = k === 'potion' ? 'potions' : k === 'superieure' ? 'superieures' : 'onguents'; if (!j[c]) return 'vide'; if (j.pv >= j.st.pvm - .5 && !j.saigne) return 'plein'; j[c]--; const t = S.joue; j.soins = j.soins.filter(s => t - s < SOIN.accoutume); const f = .5 ** j.soins.length; j.soins.push(t); j.hot = (j.hot || 0) + SOIN[k] * f * NIVEAU.bonus ** j.niv; j.saigne = 0; dit('soin', { k, f }); return 'ok'; }
   function mange() { const j = S.j; if (!paie(PRIX.repas)) return false; j.pv = Math.min(j.st.pvm, j.pv + SOIN.repas); affame(0); dit('repas'); return true; }
@@ -181,7 +185,7 @@ const Sim = (() => {
   }
 
   /* ---------- les monstres ---------- */
-  function cibleDe(m) { let c = S.j, d = dist(m, S.j); if (M.fin || M.fantome) d = 99; for (const g of M.allies || []) if (g.pv > 0) { const e = dist(m, g) * (g.attr || 1.05); if (e < d) { d = e; c = g; } } return [c, d]; }
+  function cibleDe(m) { let c = S.j, d = dist(m, S.j); if (M.fin || M.fantome || M.terre) d = 99; for (const g of M.allies || []) if (g.pv > 0) { const e = dist(m, g) * (g.attr || 1.05); if (e < d) { d = e; c = g; } } return [c, d]; }
   function mord(m, c, q, o) { if (c === S.j) { if (S.j.iv > 0) { juste(m); return false; } subit(q, m, o); return true; } return Camp.blesseAllie(c, q, m); }
   /* esquive juste : passer à travers une attaque qui aurait touché */
   function juste(m) { const j = S.j; if (j.esq > 0 && !j.juste) { j.juste = 1; effort('a', 3.4); j.cdE = Math.min(j.cdE, .12); dit('juste', { x: j.x, z: j.z }); } }
@@ -244,7 +248,7 @@ const Sim = (() => {
   /* ---------- un instant ---------- */
   function pas(cmd, dt) {
     if (!S || dt <= 0) return; const j = S.j, L = M.L; if (j.gele > 0) { j.gele -= dt; dt *= .12; } S.joue += dt; const lent = M.ful ? .2 : 1, kn = S.j.comp ? S.j.comp.n : 1, moi = M.ful ? .62 + .09 * kn : 1; M.lent = lent;
-    if (!M.fin) elias(cmd, dt * Math.min(moi, 1.05)); monstres(dt * lent); projectiles(dt * (M.ful ? .55 : 1)); Camp.pas(dt * lent); Ciel.pas(dt * lent);
+    if (M.terre) gisant(dt); else if (!M.fin) elias(cmd, dt * Math.min(moi, 1.05)); monstres(dt * lent); projectiles(dt * (M.ful ? .55 : 1)); Camp.pas(dt * lent); Ciel.pas(dt * lent);
     if (!M.fin) { S.h += dt * lent / JOUR.duree; if (S.h > 1 && !M.nuitDite) { M.nuitDite = 1; j.fatigue = 1; derive(); dit('nuit'); } if (S.h > 1 + JOUR.nuit / JOUR.duree) aube(false); passages(); if (!S.scene1) premierRat(); }
   }
   /* roman, jour 1 : vers la quatrième Essence, un Rat isolé vient barrer la route */
@@ -275,5 +279,5 @@ const Sim = (() => {
   function prendStalagmite() { const j = S.j; if (j.armes.includes('stalagmite') || j.armes.includes('masse')) return; j.armes.push('stalagmite'); prend('stalagmite'); dit('achat', { k: 'stalagmite' }); }
   function dort(ou) { if (M.fin) return; aube(true, ou); }
   /* loi du récit : on revient à l'aube enregistrée */
-  return { nouveau, reprend, derive, pas, effort, niveau, propose, choisit, maitrise, peuple, aube, dort, subit, blesse, tue, soigne, mange, construit, libreChantier, verse, achete, prend, suivante, ramasseTas, prendStalagmite, cadence, puissance, leger, armeDe, noyau, va, gagne, pointsTot, memeLieu, lieuDe, tasIci, mord, jugement, marche, tourne, suivre, nettoie };
+  return { nouveau, reprend, derive, pas, effort, niveau, propose, choisit, maitrise, peuple, aube, dort, subit, blesse, tue, soigne, mange, construit, libreChantier, verse, achete, prend, suivante, ramasseTas, prendStalagmite, cadence, puissance, leger, armeDe, noyau, va, gagne, pointsTot, memeLieu, lieuDe, tasIci, mord, jugement, marche, tourne, suivre, nettoie, debout };
 })();

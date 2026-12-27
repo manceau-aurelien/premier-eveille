@@ -30,6 +30,8 @@ const Ciel = (() => {
   /* ce qu'on peut rejoindre à pied depuis l'entrée (cases de 0,5 m) : on n'y met rien d'autre */
   function atteint() { const w = L.aw = Math.floor((L.x1 - L.x0) * 2) + 1, h = Math.floor((L.z1 - L.z0) * 2) + 1, A = L.att = new Uint8Array(w * h), Q = [Math.round((-1 - L.z0) * 2) * w + Math.round(-L.x0 * 2)]; A[Q[0]] = 1; for (let i = 0; i < Q.length; i++) { const q = Q[i], a = q % w, b = (q / w) | 0; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = a + u, z = b + v, k = z * w + x; if (x < 0 || z < 0 || x >= w || z >= h || A[k] || L.d(L.x0 + x / 2, L.z0 + z / 2) < .4) continue; A[k] = 1; Q.push(k); } } L.pied = Q; L.parZone = { 4: [], 5: [], 6: [] }; for (const q of Q) { const x = L.x0 + (q % w) / 2, z = L.z0 + ((q / w) | 0) / 2; if (z < -9 && L.dm(x, z) > 1.4) L.parZone[zone(z)].push(x, z); } }
   const terre = (x, z) => L ? L.lit(L.ter, x, z) : -9, sec = p => terre(p.x, p.z) > .12;
+  /* le sable le plus proche, à d mètres au plus : on y souffle au sec. Renvoie un point de l'îlot */
+  const ilot = (p, d) => { let c = null, b = d; for (const I of ILES) { const e = Math.hypot(I.x - p.x, I.z - p.z), q = I.trou ? Math.abs(e - 7) : Math.max(0, e - I.r * .6); if (q < b && e > .01) { b = q; const k = (I.trou ? 7 : Math.min(e, I.r * .5)) / e; c = [I.x + (p.x - I.x) * k, I.z + (p.z - I.z) * k]; } } return c; };
   const LIEUX = { stele: STELE, soleil: SOLEIL };
 
   /* ---------- la population du jour ---------- */
@@ -54,7 +56,7 @@ const Ciel = (() => {
   function son(x, z, r, src = 0) { if (!ici()) return; const t = terre(x, z) > .12; SONS.push({ x, z, r: t ? r * .45 : r, t: .5, src }); dit('ploc', { x, z, r: t ? 0 : r }); }
   /* v : vitesse ; o : { doux, esq, coup } */
   function bruit(p, v, dt, o = {}) { const s = sec(p); let c = v < .45 ? 0 : o.doux && v < 5.2 ? 1.9 : 8 + borne(v - 4.5, 0, 5) * .6; if (s) c = v < .45 ? 0 : o.doux ? 0 : 2.4; if (o.esq) c = s ? 4 : 12.5; if (o.coup) c = Math.max(c, s ? 4.5 : 9); p.on = c >= (p.on || 0) ? c : Math.max(c, (p.on || 0) - dt * 8); }
-  const gens = () => { const Q = (M.allies || []).filter(g => g.pv > 0 && g.lieu === 'etage2'); if (!M.fin && S.j.pv > 0) Q.push(S.j); return Q; };
+  const gens = () => { const Q = (M.allies || []).filter(g => g.pv > 0 && g.lieu === 'etage2'); if (!M.fin && !M.terre && S.j.pv > 0) Q.push(S.j); return Q; };
   /* ce qui trouble l'eau à portée : quelqu'un, ou une pierre qui tombe. f : finesse de l'oreille */
   function entend(m, f) { const nu = S.h > 1 ? 1.25 : 1; let c = null, b = 1e9; const prof = m.pl === 1 ? m.y * .5 : 0; /* plus elle nage profond, moins elle entend */ for (const p of gens()) { const d = Math.hypot(p.x - m.x, p.z - m.z, prof); if (d < Math.max((p.on || 0) * f * nu, m.pl || m.ba ? 0 : .8) && d < b) { b = d; c = p; } } for (const s of SONS) { const d = Math.hypot(s.x - m.x, s.z - m.z); if (s.src !== m.id && d < s.r * f * nu && d * .7 < b) { b = d * .7; c = s; } } if (!c) return null; m.ent = S.joue; m.lx = c.x; m.lz = c.z; m.pie = c.r ? 1 : 0; if (m.pie && !S.vus.pierre2) dit('pierre2'); return c; }
   const depuis = m => S.joue - (m.ent ?? -99);
@@ -143,7 +145,7 @@ const Ciel = (() => {
 
   /* ---------- le Reflet : au-dessus du soleil, celui qui vous imite s'arrête ---------- */
   function duel() {
-    const j = S.j; if (S.refl === S.jour || M.fin || S.mo.some(m => m.t === 'reflet') || Math.hypot(j.x - SOLEIL.x, j.z - SOLEIL.z) > 5) { M.duel = 0; return; } M.duel = (M.duel || 0) + 1; if (M.duel < 12) return; let id = 1; for (const m of S.mo) id = Math.max(id, m.id + 1);
+    const j = S.j; if (S.refl === S.jour || M.fin || M.terre || S.mo.some(m => m.t === 'reflet') || Math.hypot(j.x - SOLEIL.x, j.z - SOLEIL.z) > 5) { M.duel = 0; return; } M.duel = (M.duel || 0) + 1; if (M.duel < 12) return; let id = 1; for (const m of S.mo) id = Math.max(id, m.id + 1);
     const L2 = [['elias', j], ...S.gens.filter(g => g.grp === 'elias' && g.vivant && g.lieu === 'etage2' && !(g.terre > 0) && dist(g, j) < 13).map(g => [g.k, g])]; L2.forEach(([k, p], i) => { const a = (p.a || 0) + (i ? (i > 1 ? 1 : -1) * .9 : 0), n = Math.min(8, S.reflets || 0), m = { id: id++, e: 2, t: 'reflet', qui: k, zo: 6, x: p.x + Math.sin(a) * 2.8, z: p.z + Math.cos(a) * 2.8, a: a + Math.PI, al: rnd(), et: 'nait', tm: 2.5 + i * .5, pl: 1, y: 0, hx: SOLEIL.x, hz: SOLEIL.z, cdE: 1, cdR: 5, nb: 0 };
       if (k === 'elias') { const A = Sim.armeDe(), c = Sim.cadence(A), s = j.st; Object.assign(m, { arme: j.arme, pv: Math.round(Math.max(60, Sim.puissance(A) / c * REFLET.duree * (1 + .1 * n))), q: REFLET.part * s.pvm / s.red * (1 + .05 * n), por: A.por, demi: Math.max(.5, Math.min(1.1, A.demi + .15)), arm: borne(c * .55, .34, .62), vit: s.vit * .88, ess: Math.round(borne(j.ess, REFLET.min, REFLET.max)), ful: j.comp ? 1 : 0 }); }
       else { const O = Camp.arme(p), s = Camp.stat(p); let b = O.b * [1, 1, 1.3, 1.8, 2.4][p.arme]; for (const q in O.sc) b *= 1 + O.sc[q] * s[q]; Object.assign(m, { arme: p.arme ? DIX[k].arme : 'mains', pv: Math.round(Math.max(90, b / O.cad * 20)), q: REFLET.part * s.pvm / s.red, por: O.loin ? 1.7 : O.por, demi: .7, arm: .5, vit: s.vit * .95, ess: REFLET.autre, ful: 0 }); } m.pvm = m.pv; S.mo.push(m); }); disent('reflet', 1.4); M.duel = 0; S.refl = S.jour; dit('reflet', { x: j.x, z: j.z, n: L2.length });
@@ -175,5 +177,5 @@ const Ciel = (() => {
   /* ---------- en mots ---------- */
   const ou = g => { if (Math.hypot(g.x - STELE.x, g.z - STELE.z) < 12) return 'près de la stèle renversée'; if (Math.hypot(g.x - SOLEIL.x, g.z - SOLEIL.z) < 12) return 'au-dessus du soleil'; return 'dans ' + NOMS[zone(g.z)]; }, endroit = g => ou(g).replace(/^dans /, '');
   const silence = () => { const o = S.j.on || 0; return o < .6 ? 'L’eau dort' : o < 4 ? 'À peine une ride' : `L’eau vous trahit à ${Math.round(o * (S.h > 1 ? 1.25 : 1))} m`; };
-  return { lieu, peuple, nettoie, bete, touche, alerte, recul, bruit, son, pas, arrive, eveille, reprend, cueille, etoilePres, terre, sec, zone, marchable, ou, endroit, silence, NOMS, STELE, SOLEIL, LIEUX, ILES, BORD, PORTEE, get L() { return L; } };
+  return { lieu, peuple, nettoie, bete, touche, alerte, recul, bruit, son, pas, arrive, eveille, reprend, cueille, etoilePres, terre, sec, ilot, zone, marchable, ou, endroit, silence, NOMS, STELE, SOLEIL, LIEUX, ILES, BORD, PORTEE, get L() { return L; } };
 })();
