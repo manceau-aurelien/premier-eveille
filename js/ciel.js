@@ -53,7 +53,7 @@ const Ciel = (() => {
 
   /* ---------- l'eau parle ---------- */
   const SONS = [];
-  function son(x, z, r, src = 0) { if (!ici()) return; const t = terre(x, z) > .12; SONS.push({ x, z, r: t ? r * .45 : r, t: .5, src }); dit('ploc', { x, z, r: t ? 0 : r }); }
+  function son(x, z, r, src = 0) { if (!ici()) return; const t = terre(x, z) > .12; if (Duo.invite) Duo.agit.son(x, z, r); else SONS.push({ x, z, r: t ? r * .45 : r, t: .5, src }); dit('ploc', { x, z, r: t ? 0 : r }); }
   /* v : vitesse ; o : { doux, esq, coup } */
   function bruit(p, v, dt, o = {}) { const s = sec(p); let c = v < .45 ? 0 : o.doux && v < 5.2 ? 1.9 : 8 + borne(v - 4.5, 0, 5) * .6; if (s) c = v < .45 ? 0 : o.doux ? 0 : 2.4; if (o.esq) c = s ? 4 : 12.5; if (o.coup) c = Math.max(c, s ? 4.5 : 9); p.on = c >= (p.on || 0) ? c : Math.max(c, (p.on || 0) - dt * 8); }
   const gens = () => { const Q = (M.allies || []).filter(g => g.pv > 0 && g.lieu === 'etage2'); if (!M.fin && !M.terre && S.j.pv > 0) Q.push(S.j); return Q; };

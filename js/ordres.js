@@ -40,7 +40,7 @@ const Ordres = (() => {
   function lache(g) { const R = r(g); R.ord = null; R.fin = R.couv = 0; g.attr = 0; }
   /* Elias crie un ordre. La souris sur un compagnon : à lui seul ; sur une bête, avec « achève » : celle-là d'abord. Le même ordre deux fois : ils reprennent leur liberté */
   function donne(o) {
-    if (!ORDRES[o]) return false; const j = J(), L = escorte().filter(g => !(g.terre > 0) && dist(g, j) < 26); if (!utile() || !L.length) { dit('ordreVide', { haut: L.length ? 1 : 0 }); return false; } if (S.joue - (M.ordT ?? -9) < .3) return false; M.ordT = S.joue;
+    if (!ORDRES[o]) return false; const j = J(), L = escorte().filter(g => !(g.terre > 0) && !Duo.pilote(g) && dist(g, j) < 26); if (Duo.hote_) { /* à un ami, on ne donne pas d'ordre : on crie */ const seul = !utile() || !L.length; if (S.joue - (M.criT ?? -9) > .35) { M.criT = S.joue; Duo.crie(o, !seul); } if (seul) return true; } if (!utile() || !L.length) { dit('ordreVide', { haut: L.length ? 1 : 0 }); return false; } if (S.joue - (M.ordT ?? -9) < .3) return false; M.ordT = S.joue;
     const un = j.vx === undefined ? null : L.find(g => Math.hypot(g.x - j.vx, g.z - j.vz) < 1.15), Q = un ? [un] : L; let vise = null; if (o === 'acheve' && !un && j.vx !== undefined) { let b = 1.6; for (const m of S.mo) if (!m.pl && Sim.memeLieu(m)) { const d = Math.hypot(m.x - j.vx, m.z - j.vz) - MONSTRES[m.t].r * .5; if (d < b) { b = d; vise = m; } } }
     if (!vise && Q.every(g => { const q = r(g).ord; return q && q.o === o && !q.non; })) { for (const g of Q) lache(g); if (o === 'acheve') M.marque = 0; dit('ordre', { o: '', k: Q.map(g => g.k).join('_') }); return true; }
     if (o === 'acheve') M.marque = vise ? vise.id : 0; dit('ordre', { o, k: Q.map(g => g.k).join('_'), m: vise ? vise.id : 0 });

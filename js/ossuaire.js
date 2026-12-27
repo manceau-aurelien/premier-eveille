@@ -80,7 +80,7 @@ const Os = (() => {
     for (const q of Z) { if (q.f === 'anneau') { const d = Math.hypot(p.x - q.x, p.z - q.z), r = q.r * borne((q.t - q.d) / q.ex, 0, 1); if (q.t > q.d && d > r - .4 && d < r + 1.7) return { q, x: q.x, z: q.z, saute: 1 }; continue; } if (!touchee(q, p, .5)) continue; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1; let ux, uz; if (q.f === 'cercle') { ux = dx / d; uz = dz / d; } else { const a = Math.sin(q.a), b = Math.cos(q.a), l = dx * b - dz * a, c = l < 0 ? -1 : 1; ux = b * c; uz = -a * c; if (q.f === 'cone' && d > q.r * .55) { ux = ux * .5 + dx / d; uz = uz * .5 + dz / d; } } const k = Math.hypot(ux, uz) || 1; return { q, ux: ux / k, uz: uz / k, reste: q.d - q.t }; } return null;
   }
   const gens = () => { const Q = (M.allies || []).filter(g => g.pv > 0 && g.lieu === 'etage3'); if (!M.fin && !M.terre && S.j.pv > 0) Q.push(S.j); return Q; };
-  const pousse = (p, ux, uz, q) => { L.bouge(p, ux * q, uz * q, RAYON); if (p === S.j) p.but = null; };
+  const pousse = (p, ux, uz, q) => { if (Duo.pilote(p)) return Duo.pousse(p, ux * q, uz * q); L.bouge(p, ux * q, uz * q, RAYON); if (p === S.j) p.but = null; };
   /* tous ceux que la zone touche, une fois chacun */
   function frappe(m, q, force, o = {}) { let n = 0; const D = q.dej = q.dej || new Set(); for (const p of gens()) { if (D.has(p) || !touchee(q, p) || !L.libre(q.x, q.z, p.x, p.z, .02, L.mur)) continue; D.add(p); if (Sim.mord(m, p, force * alea(.92, 1.08), { k: o.k || 'lame', er: .22, saigne: o.saigne })) { n++; if (o.pousse) { const d = Math.hypot(p.x - m.x, p.z - m.z) || 1; pousse(p, (p.x - m.x) / d, (p.z - m.z) / d, o.pousse); } } } return n; }
 
@@ -206,7 +206,7 @@ const Os = (() => {
   /* ---------- les brasiers ---------- */
   function brasier() { if (!ici()) return null; const s = plan.S5.find(s => Math.hypot(s.x - S.j.x, s.z - S.j.z) < 2.3); return s && !S.os.fe[s.i] ? s : null; }
   const gardes = s => S.mo.filter(m => m.e === 3 && m.sa === s.i && m.pv > 0 && (m.et !== 'calme' || Math.hypot(m.x - s.x, m.z - s.z) < 9)).length;
-  function rallume(s) { if (gardes(s)) return false; S.os.fe[s.i] = 1; const n = S.os.fe.filter(Boolean).length; dit('brasier', { i: s.i, n, x: s.x, z: s.z, k: s.k }); if (n === 5) { murs(); dit('porte3', { x: PORTE.x, z: PORTE.z }); } return true; }
+  function rallume(s) { if (gardes(s)) return false; if (Duo.invite) { Duo.agit.brasier(s.i); return true; } S.os.fe[s.i] = 1; const n = S.os.fe.filter(Boolean).length; dit('brasier', { i: s.i, n, x: s.x, z: s.z, k: s.k }); if (n === 5) { murs(); dit('porte3', { x: PORTE.x, z: PORTE.z }); } return true; }
 
   /* ---------- un instant ---------- */
   function pas_(dt) {

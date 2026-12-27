@@ -125,7 +125,7 @@ const Quartiers = (() => {
   /* ---------- déménager : ranger, porter, rebâtir ---------- */
   const refait = () => { Carte.batis(M.lieux.surface, S.bat); for (const h of S.gens) if (h.lieu === 'surface' && !h.tient) Camp.degage(h); if (S.lieu === 'surface' && !S.j.tient && !S.j.et) Camp.degage(S.j); dit('campBouge'); };
   /* q : { x, z } où il va ; pq : la raison, si elle est imposée ; att : combien de temps il range */
-  function part_(g, q, pq = '', att = 4) { const b = toit(g); if (!b || b.por) return false; Vivre.commence(g, { k: 'demenage', e: 0, t: att, x: q.x, z: q.z, pq }); return true; }
+  function part_(g, q, pq = '', att = 4) { const b = toit(g); if (!b || b.por || Duo.pilote(g)) return false; Vivre.commence(g, { k: 'demenage', e: 0, t: att, x: q.x, z: q.z, pq }); return true; }
   function pose(g, b) {
     const [x, z] = b.vers || [b.x, b.z], pq = b.pq || ''; let p = { x, z }; const H = maisons(); oublie(); if (!libreV(x, z, g.k, H)) { const R = H.filter(h => h.k !== g.k), q = pq === 'elias' && cherche(g, R, null, null, chezMoi()) || cherche(g, R); if (q) p = q; } delete b.por; delete b.vers; delete b.pq; b.x = p.x; b.z = p.z; g.dj = S.jour; g.hx = Math.round(p.x * 100) / 100; g.hz = Math.round((p.z + 3.4) * 100) / 100; oublie(); const w = pq || raison(g, p.x, p.z); g.vd = w; refait(); dit('rebati', { k: g.k, b, pq: w }); Camp.note('demenage', g.k, w); if (w === 'chasse') return; const ami = DIX[w] ? de(w) : null; if (ami) Camp.lie(g, ami, .04); if (w === 'elias') { g.conf = +borne(g.conf + .02, 0, 1).toFixed(2); dit('voisin', { k: g.k }); }
   }
