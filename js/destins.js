@@ -135,8 +135,8 @@ const Destins = (() => {
   function confident(L) { if (S.jour - (S.scj || 0) < 2) return null; const n = S.jour - arrives(), C = L.filter(g => g.sc < 2 && !g.fin && !g.blesse && !(g.terre > 0) && (Math.abs(g.cours) >= 34 || n >= 9)); if (!C.length) return null; C.sort((a, b) => Math.abs(b.cours) - Math.abs(a.cours)); S.scj = S.jour; return C[0]; }
   const scene = g => DESTINS[g.k][g.cours < -12 ? 'sceneBas' : 'scene'];
   /* Elias n'est pas venu : il réessaiera une fois, puis gardera ça pour lui */
-  function manque(g) { g.scn = (g.scn || 0) + 1; if (g.scn > 1) { g.sc = 2; chapitre(g, 'x'); pousse(g, g.cours < 0 ? -8 : -4, 1); } }
-  function repond(k, i) { const g = de(k), s = scene(g), c = s.c[i]; if (!c || g.sc === 2) return null; const bas = s === DESTINS[k].sceneBas; g.sc = 2; chapitre(g, (bas ? 'n' : 's') + i); pousse(g, c[1], 1); g.conf = +borne(g.conf + (c[1] > 0 ? .08 : -.02), 0, 1).toFixed(2); return { dit: c[2], suit: c[3] === 'suit' }; }
+  function manque(g) { g.scn = (g.scn || 0) + 1; Carnet.manque(g.k); if (g.scn > 1) { g.sc = 2; chapitre(g, 'x'); pousse(g, g.cours < 0 ? -8 : -4, 1); } }
+  function repond(k, i) { const g = de(k), s = scene(g), c = s.c[i]; if (!c || g.sc === 2) return null; const bas = s === DESTINS[k].sceneBas; g.sc = 2; chapitre(g, (bas ? 'n' : 's') + i); pousse(g, c[1], 1); Carnet.confie(k, c[1] > 0); g.conf = +borne(g.conf + (c[1] > 0 ? .08 : -.02), 0, 1).toFixed(2); return { dit: c[2], suit: c[3] === 'suit' }; }
 
   /* ---------- ce qu'on en lit ---------- */
   function chapitres(g) {

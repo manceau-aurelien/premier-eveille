@@ -13,14 +13,18 @@ const Ville = (() => {
   function pousse(t, n) { const e = etape(t); if (!e) return 0; n = Math.min(n, e.prix - e.verse); if (n <= 0) return 0; S.proj[t] = e.verse + n; if (S.proj[t] >= e.prix) { if (e.n > 1) agrandit(t); else { S.plein = S.plein || {}; S.plein[t] = S.jour; } } return n; }
   const vus = () => ORDRE_BAT.filter(visible).join(); function revele(avant) { for (const t of ORDRE_BAT) if (visible(t) && !avant.includes(t)) dit('revele', { b: t }); }
   function agrandit(t) { const b = bat(t), av = vus(); if (!b) return; b.niv++; S.proj[t] = 0; Carte.batis(M.lieux.surface, S.bat); dit('bati', { b, niv: b.niv }); revele(av); }
-  function pose(t, x, z, qui) { const av = vus(), b = { t, x, z, niv: 1, j: S.jour }; S.bat.push(b); if (t !== 'cabane') { S.proj[t] = 0; if (S.plein) delete S.plein[t]; } Carte.batis(M.lieux.surface, S.bat); dit('bati', { b, qui }); revele(av); return b; }
+  function pose(t, x, z, qui) { const av = vus(), b = { t, x, z, niv: 1, j: S.jour }; S.bat.push(b); if (t !== 'cabane') { S.proj[t] = 0; if (S.plein) delete S.plein[t]; } Carte.batis(M.lieux.surface, S.bat); Quartiers.apres(); dit('bati', { b, qui }); revele(av); return b; }
+  /* déplacer ce qui est déjà debout : le Module défait et refait ailleurs, pour un vingtième du prix */
+  const prixBouge = b => b.t === 'cabane' ? 2 : Math.max(20, Math.round(BATIMENTS[b.t].prix * .05)), bougeable = b => !(Clans.on() && S.clans.portes[b.t] && S.clans.portes[b.t].c !== S.j.clan);
+  function deplace(b, x, z) { const j = S.j, p = prixBouge(b); if (!bougeable(b) || j.ess < p || !Sim.libreChantier(b.t, x, z, b)) return false; j.ess -= p; for (const g of S.gens) if (g.tient && g.tient.t === b.t && Math.hypot(g.x - b.x, g.z - b.z) < 9) Camp.quitte(g); const x0 = b.x, z0 = b.z; b.x = x; b.z = z; Carte.batis(M.lieux.surface, S.bat); Quartiers.apres(); for (const g of S.gens) if (g.lieu === 'surface' && !g.tient) Camp.degage(g); dit('paye', { n: p }); dit('bati', { b, bouge: 1, x0, z0 }); return true; }
   /* une place libre dans la zone lumineuse, sans trop s'éloigner (Victor : « il lui faut de l'espace ») */
   function terrain(t) { for (let q = 9; q < Carte.chantier(S.bat); q += 1.5) for (let i = 0; i < 26; i++) { const a = (i % 2 ? 1 : -1) * (.5 + (i >> 1) * .19), x = Math.round(Math.sin(a) * q * 2) / 2, z = Math.round(Math.cos(a) * q * 2) / 2; if (Sim.libreChantier(t, x, z)) return [x, z]; } return null; }
 
   /* ---------- les places : un banc, un lit, un poste, pour une seule personne à la fois ---------- */
   const monde = (b, q) => ({ ...q, b, wx: b.x + q.x, wz: b.z + q.z, wax: b.x + q.ax, waz: b.z + q.az });
   const libre = (b, q) => !(S.j.tient && S.j.tient.b === b && S.j.tient.i === q.i) && !Camp.occupe(b, q.i);
-  const libres = (t, k, s) => { const b = bat(t); return b ? Carte.places(b, k).filter(q => (!s || q.s === s) && libre(b, q)).map(q => monde(b, q)) : []; };
+  /* plusieurs feux, depuis que chaque clan a le sien : toutes les places à la fois */
+  const libres = (t, k, s) => { if (t === 'feu') return Quartiers.feux().flatMap(b => Carte.places(b, k).filter(q => libre(b, q)).map(q => monde(b, q))); const b = bat(t); return b ? Carte.places(b, k).filter(q => (!s || q.s === s) && libre(b, q)).map(q => monde(b, q)) : []; };
   /* Elias s'installe */
   function installe(q) { const j = S.j; j.tient = { b: q.b, i: q.i, k: q.k, s: q.s, x: q.wx, z: q.wz, a: q.a, y: q.y || 0, ax: q.wax, az: q.waz, t: 0 }; Object.assign(j, { x: q.wx, z: q.wz, a: q.a, but: null, att: null, esq: 0, v: 0 }); dit('installe', { k: q.k, s: q.s }); }
   function leve() { const j = S.j, q = j.tient; if (!q) return; j.tient = null; j.x = q.ax; j.z = q.az; j.but = null; dit('leve', { k: q.k }); }
@@ -74,5 +78,5 @@ const Ville = (() => {
   const dedans = p => S.lieu === 'surface' ? S.bat.find(b => Carte.dedans(b, p, .1)) || null : null;
   function monte(b, haut) { b.et = haut ? 1 : 0; Carte.batis(M.lieux.surface, S.bat); const q = Carte.PLANS[haut ? 'etage' : 'maison'].i.find(i => i.k === (haut ? 'descendre' : 'monter')); Object.assign(S.j, { et: haut ? 1 : 0, x: b.x + q.x, z: b.z + q.z, but: null }); dit('escalier', { haut }); }
   function reprend() { S.proj = Object.assign({ auberge: 0, infirmerie: 0, maison: 0 }, S.proj); for (const t of ORDRE_BAT) S.proj[t] = S.proj[t] || 0; for (const b of S.bat) { delete b.et; if (b.niv > 3 || !(b.niv >= 1)) b.niv = 1; } stock(); const j = S.j; j.et = 0; j.tient = null; j.plat = j.plat || ''; if (j.armure && !ARMURES[j.armure]) j.armure = ''; }
-  return { bat, niv, visible, etape, etapes, pret, sait, pousse, pose, terrain, agrandit, libre, libres, monde, installe, leve, tenu, allure, commande, mange, voisins, stock, LIMITE, depose, puise, lave, prixAme, rappel, verseAme, sauveElias, EXO, qualite, facteur, nomArme, nomNeuf, acheteArme, acheteArmure, degre, prixForge, forge, dedans, monte, reprend, HALO };
+  return { prixBouge, bougeable, deplace, bat, niv, visible, etape, etapes, pret, sait, pousse, pose, terrain, agrandit, libre, libres, monde, installe, leve, tenu, allure, commande, mange, voisins, stock, LIMITE, depose, puise, lave, prixAme, rappel, verseAme, sauveElias, EXO, qualite, facteur, nomArme, nomNeuf, acheteArme, acheteArmure, degre, prixForge, forge, dedans, monte, reprend, HALO };
 })();

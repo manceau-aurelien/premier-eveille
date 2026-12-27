@@ -94,7 +94,7 @@ const Eau = (() => {
     U.uDonjon.value = 0; U.tLum.value = LS.lum.t; U.uLumB.value.copy(LS.lum.b); U.uCentre.value.set(0, 0); U.uBrumeK.value = .22; camC.projectionMatrix.copy(cam.projectionMatrix); camC.projectionMatrixInverse.copy(cam.projectionMatrixInverse); camC.quaternion.copy(cam.quaternion); camC.position.set(cam.position.x - ST.x, cam.position.y + CAMP, cam.position.z - ST.z + CAMP * .9); camC.updateMatrixWorld(); LS.de.userData.maj(0, 0);
     if (Monde.L.toits) for (const t of Monde.L.toits) { t.t.visible = true; t.t.material.userData.u.uMort.value = 0; } rd.setRenderTarget(rtC); rd.setClearColor(0, 1); rd.clear(); rd.render(sc, camC); for (const o of cache) o.visible = true; LS.g.visible = false; LE.g.visible = true; S.lieu = l; entre(); U.uCentre.value.set(cx, cz); U.uBrumeK.value = bk; ambiance(0);
   }
-  function entre() { const L = Monde.L.etage2; U.uDonjon.value = 0; U.tLum.value = L.lum.t; U.uLumB.value.copy(L.lum.b); }
+  function entre() { const L = Monde.L.etage2; U.uBrumeR.value.set(24, 46); U.uDonjon.value = 0; U.tLum.value = L.lum.t; U.uLumB.value.copy(L.lum.b); }
 
   /* ---------- l'heure ---------- */
   const H = { zen: [[.3, .43, .74], [.075, .3, .72], [.2, .17, .45], [.006, .012, .05]], hor: [[.93, .66, .56], [.5, .76, .93], [1, .44, .22], [.035, .06, .17]], nuC: [[1, .82, .74], [.96, .98, 1], [1, .55, .34], [.09, .12, .25]], nuO: [[.5, .43, .6], [.5, .61, .77], [.4, .22, .36], [.018, .027, .08]], sol: [[1.25, .7, .33], [1.3, .82, .34], [1.35, .48, .15], [.7, .2, .08]] };

@@ -1,7 +1,7 @@
 'use strict';
 /* PREMIER ÉVEILLÉ — le monde : état S (enregistrable en JSON), temps, effort, combat, monstres, camp. Ne dessine rien : raconte ce qui se passe dans EV. */
 let S = null; const EV = [], M = { lieux: {}, L: null, proj: [], ralenti: 1, flux: 0, jetons: 0 };
-const dit = (t, o = {}) => { o.t = t; EV.push(o); return o; }, alea = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const dit = (t, o = {}) => { o.t = t; EV.push(o); if (typeof Carnet !== 'undefined') Carnet.entend(o); return o; }, alea = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const angle = (dx, dz) => Math.atan2(dx, dz), ecart = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
 const Sim = (() => {
@@ -13,7 +13,7 @@ const Sim = (() => {
     Ville.reprend(); lieux(); peuple(true); derive(); Camp.reprend(); Ciel.reprend(); return S;
   }
   function lieux() { M.lieux.donjon = M.lieux.donjon || Carte.etage(); M.lieux.etage2 = M.lieux.etage2 || Ciel.lieu(); M.lieux.surface = Carte.surface(S.bat); M.L = M.lieux[S.lieu]; if (!S.tas) S.tas = M.lieux.donjon.tas.map(() => 3); M.proj = []; }
-  function reprend(o) { S = o; M.terre = null; S.j.jet = S.j.jet || 'pierre'; for (const k in MONSTRES) S.tue[k] = S.tue[k] || 0; Ville.reprend(); lieux(); for (const m of S.mo) nettoie(m); derive(); Camp.reprend(); Ciel.reprend(); }
+  function reprend(o) { S = o; M.terre = null; S.j.jet = S.j.jet || 'pierre'; for (const k in MONSTRES) S.tue[k] = S.tue[k] || 0; Ville.reprend(); Quartiers.avant(); lieux(); for (const m of S.mo) nettoie(m); derive(); Camp.reprend(); Ciel.reprend(); }
   const nettoie = m => { m.tm = 0; m.alerte = 0; if (m.e) return Ciel.nettoie(m); m.et = 'calme'; m.sonne = 0; };
   /* ce qui se déduit des points */
   function derive() {
@@ -55,7 +55,7 @@ const Sim = (() => {
   const affame = v => { const j = S.j; if (!!j.faim === !!v) return; j.faim = v ? 1 : 0; derive(); if (v) dit('faim'); };
   /* où l'on dort change la nuit : une paillasse, un vrai lit, ou le halo de l'Infirmerie */
   function aube(dormi, ou) {
-    const j = S.j; M.terre = null; Camp.finDuJour(); S.jour++; S.h = 0; M.nuitDite = 0; j.fatigue = dormi ? 0 : 1; j.soins = []; if (dormi) { const s = j.st; j.pv = Math.min(s.pvm, j.pv + (55 + 9 * s.r) * NIVEAU.bonus ** j.niv * (ou === 'infirmerie' ? Ville.HALO() : ou === 'maison' ? 1.8 : 1)); j.saigne = 0; j.mana = s.manam; } if (ou === 'maison') j.repos = S.jour; j.ivre = 0; derive(); Camp.nuit(); affame(j.repu >= S.jour ? 0 : 1);
+    const j = S.j; M.terre = null; Carnet.soir(ou, dormi); Camp.finDuJour(); S.jour++; S.h = 0; M.nuitDite = 0; j.fatigue = dormi ? 0 : 1; j.soins = []; if (dormi) { const s = j.st; j.pv = Math.min(s.pvm, j.pv + (55 + 9 * s.r) * NIVEAU.bonus ** j.niv * (ou === 'infirmerie' ? Ville.HALO() : ou === 'maison' ? 1.8 : 1)); j.saigne = 0; j.mana = s.manam; } if (ou === 'maison') j.repos = S.jour; j.ivre = 0; derive(); Camp.nuit(); affame(j.repu >= S.jour ? 0 : 1);
     if (S.jour > S.quota.fin) jugement(); if (!S.vague && S.gens.length && (S.quota.reussis || 0) > 1) Camp.arrivee(); peuple(false); dit('aube', { jour: S.jour, dormi });
   }
   function jugement() {
@@ -248,7 +248,7 @@ const Sim = (() => {
   /* ---------- un instant ---------- */
   function pas(cmd, dt) {
     if (!S || dt <= 0) return; const j = S.j, L = M.L; if (j.gele > 0) { j.gele -= dt; dt *= .12; } S.joue += dt; const lent = M.ful ? .2 : 1, kn = S.j.comp ? S.j.comp.n : 1, moi = M.ful ? .62 + .09 * kn : 1; M.lent = lent;
-    if (M.terre) gisant(dt); else if (!M.fin) elias(cmd, dt * Math.min(moi, 1.05)); monstres(dt * lent); projectiles(dt * (M.ful ? .55 : 1)); Camp.pas(dt * lent); Ciel.pas(dt * lent);
+    if (M.terre) gisant(dt); else if (!M.fin) elias(cmd, dt * Math.min(moi, 1.05)); monstres(dt * lent); projectiles(dt * (M.ful ? .55 : 1)); Camp.pas(dt * lent); Ciel.pas(dt * lent); if (!M.fin) Carnet.pas(dt);
     if (!M.fin) { S.h += dt * lent / JOUR.duree; if (S.h > 1 && !M.nuitDite) { M.nuitDite = 1; j.fatigue = 1; derive(); dit('nuit'); } if (S.h > 1 + JOUR.nuit / JOUR.duree) aube(false); passages(); if (!S.scene1) premierRat(); }
   }
   /* roman, jour 1 : vers la quatrième Essence, un Rat isolé vient barrer la route */
@@ -265,7 +265,8 @@ const Sim = (() => {
 
   /* ---------- le Module, la Cabane ---------- */
   function construit(t, x, z) { if (!libreChantier(t, x, z)) return false; if (t === 'cabane') { if (!paie(BATIMENTS.cabane.prix)) return false; } else if (!Ville.pret(t)) return false; Ville.pose(t, x, z); const j = S.j; if (S.lieu === 'surface' && M.L.d(j.x, j.z) < RAYON) for (let i = 0; i < 60 && M.L.d(j.x, j.z) < RAYON + .1; i++) { const [gx, gz] = M.L.grad(j.x, j.z); j.x += gx * .15; j.z += gz * .15; } return true; }
-  function libreChantier(t, x, z) { const [a, c] = Carte.EMPRISE[t]; if (Math.hypot(x, z) > Carte.chantier(S.bat) || z < -13 && Math.hypot(x, z - Carte.GOUFFRE.z) < 9 + a) return false; if (Math.abs(x) < a + 5.2 && Math.abs(z) < c + 5.6) return false; if (Math.abs(x) < a + 2 && z < 0) return false; if (S.feu && Math.abs(S.feu.x - x) < a + 2.8 && Math.abs(S.feu.z - z) < c + 2.8) return false; return S.bat.every(b => { const [p, q] = Carte.EMPRISE[b.t]; return Math.abs(b.x - x) > a + p + .4 || Math.abs(b.z - z) > c + q + 1.1; }); }
+  /* sauf : le bâtiment qu'on est en train de déplacer, qui ne se gêne pas lui-même */
+  function libreChantier(t, x, z, sauf) { const [a, c] = Carte.EMPRISE[t], L = M.lieux.surface; if (L && Math.min(L.dm(x - a, z - c), L.dm(x + a, z - c), L.dm(x - a, z + c), L.dm(x + a, z + c)) < .8) return false; if (Math.hypot(x, z) > Carte.chantier(S.bat) || z < -13 && Math.hypot(x, z - Carte.GOUFFRE.z) < 9 + a) return false; if (Math.abs(x) < a + 5.2 && Math.abs(z) < c + 5.6) return false; if (Math.abs(x) < a + 2 && z < 0) return false; if (Quartiers.feux().some(f => Math.abs(f.x - x) < a + 2.8 && Math.abs(f.z - z) < c + 2.8)) return false; return S.bat.every(b => { if (b === sauf || b.por) return true; const [p, q] = Carte.EMPRISE[b.t]; return Math.abs(b.x - x) > a + p + .4 || Math.abs(b.z - z) > c + q + 1.1; }); }
   function verse(ou, n) { const j = S.j; n = Math.min(n, j.ess); if (ou === 'quota') n = Math.min(n, S.quota.requis - S.quota.verse); else n = Ville.pousse(ou, n); if (n <= 0) return 0; j.ess -= n; if (ou === 'quota') { S.quota.verse += n; S.quota.moi = (S.quota.moi || 0) + n; Clans.versE(n); } dit('verse', { ou, n, plein: ou === 'quota' ? S.quota.verse >= S.quota.requis : Ville.pret(ou) }); return n; }
   function achete(k) {
     const j = S.j; if (k === 'repas') return mange(); if (k === 'onguent') { if (j.onguents >= SOIN.maxOnguents) { dit('trop'); return false; } if (!paie(PRIX.onguent)) return false; j.onguents++; dit('achat', { k }); return true; } if (k === 'potion') { if (j.potions >= SOIN.maxPotions) { dit('trop'); return false; } if (!paie(PRIX.potion)) return false; j.potions++; dit('achat', { k }); return true; } if (k === 'superieure') { if (Ville.niv('infirmerie') < 2) return false; if ((j.superieures || 0) >= 2) { dit('trop'); return false; } if (!paie(PRIX.superieure)) return false; j.superieures = (j.superieures || 0) + 1; dit('achat', { k }); return true; }

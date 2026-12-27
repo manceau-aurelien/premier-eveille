@@ -25,7 +25,7 @@ const Carte = (() => {
     murs(a, b) { const { w, h } = this, A = edt(a, w, h), B = edt(b, w, h); this.mur = new Float32Array(w * h); for (let k = 0; k < w * h; k++) this.mur[k] = (A[k] > 0 ? Math.sqrt(A[k]) - .5 : .5 - Math.sqrt(B[k])) * PAS; this.tot = this.mur.slice(); }
     /* obstacles : { x, z, r } ou { x, z, hx, hz, a } ; bas : on voit par-dessus */
     obstacles(L) {
-      this.obs = L; const { w, h, tot, mur } = this; for (let k = 0; k < tot.length; k++) tot[k] = Math.min(mur[k], 3);   // au-delà de 3 m, un obstacle n'est plus mesuré : ne jamais annoncer plus de vide que ce qu'on sait
+      this.obs = L; this.ver = (this.ver || 0) + 1; const { w, h, tot, mur } = this; for (let k = 0; k < tot.length; k++) tot[k] = Math.min(mur[k], 3);   // au-delà de 3 m, un obstacle n'est plus mesuré : ne jamais annoncer plus de vide que ce qu'on sait
       for (const o of L) { const R = (o.r || Math.hypot(o.hx, o.hz)) + 3, i0 = Math.max(0, Math.floor((o.x - R - this.x0) / PAS)), i1 = Math.min(w - 1, Math.ceil((o.x + R - this.x0) / PAS)), j0 = Math.max(0, Math.floor((o.z - R - this.z0) / PAS)), j1 = Math.min(h - 1, Math.ceil((o.z + R - this.z0) / PAS)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Lieu.dobs(o, this.x0 + i * PAS, this.z0 + j * PAS), k = j * w + i; if (d < tot[k]) tot[k] = d; } }
     }
     static dobs(o, x, z) { let dx = x - o.x, dz = z - o.z; if (o.r) return Math.hypot(dx, dz) - o.r; if (o.a) { const c = Math.cos(o.a), s = Math.sin(o.a), t = dx * c - dz * s; dz = dx * s + dz * c; dx = t; } const qx = Math.abs(dx) - o.hx, qz = Math.abs(dz) - o.hz; return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0); }
@@ -130,19 +130,21 @@ const Carte = (() => {
   };
   /* b est un bâtiment posé ; q une place ou un meuble de son plan */
   const planDe = b => PLANS[b.et ? 'etage' : b.t], dedans = (b, p, m = 0) => { const [a, c] = b.t === 'cabane' ? b.niv > 1 ? [2.35, 2.0] : [2.0, 1.8] : [PLANS[b.t].a, PLANS[b.t].b]; return Math.abs(p.x - b.x) < a + m && Math.abs(p.z - b.z) < c + m; }, places = (b, k) => { const P = PLANS[b.t]; return P ? P.p.map((q, i) => ({ ...q, i })).filter(q => (!k || q.k === k) && (q.n || 1) <= b.niv) : []; };
-  const PLAINE = 44, GOUFFRE = { x: 0, z: -27 }, CHANTIER = 21;
-  /* la zone lumineuse s'étend avec la ville */
-  const chantier = bat => Math.min(33, CHANTIER + 3 * bat.filter(b => b.t !== 'cabane').length + 1.3 * Math.max(0, bat.filter(b => b.t === 'cabane').length - 11));
-  function surface(bat = []) { const L = new Lieu('surface', -50, -50, 50, 50, (x, z) => Math.hypot(x, z) < PLAINE + (fbm(x * .12, z * .12, 3) - .5) * 4 && !(z < -33.5)); L.deco = []; L.lum = []; L.tas = []; batis(L, bat); return L; }
+  const PLAINE = 62, GOUFFRE = { x: 0, z: -27 }, CHANTIER = 24, LOIN = 50;
+  /* la zone lumineuse s'étend avec la ville : 24 pas pour le premier toit, 50 quand chacun a le sien (1.8 ; avant : 21 à 33). La brume recule avec elle (Monde.ambiance) */
+  const chantier = bat => { const c = bat.filter(b => b.t === 'cabane').length; return Math.min(LOIN, Math.max(CHANTIER, 20.6 + 3.5 * (bat.length - c) + .9 * c)); };
+  /* le plateau : rond, mordu par la brume ; au nord, la falaise du gouffre, qui s'ouvre de chaque côté */
+  const plaine = (x, z) => Math.hypot(x, z) < PLAINE + (fbm(x * .08, z * .08, 3) - .5) * 9 && z > -33.5 - 15 * liss(27, 45, Math.abs(x)) + (Math.abs(x) > 26 ? (fbm(x * .16, 2, 5) - .5) * 4 : 0);
+  function surface(bat = []) { const L = new Lieu('surface', -70, -56, 70, 70, plaine); L.deco = []; L.lum = []; L.tas = []; batis(L, bat); return L; }
   const EMPRISE = { cabane: [2.45, 2.25], auberge: [5.1, 3.7], infirmerie: [3.7, 3.1], maison: [3.0, 2.7], armurerie: [4.3, 3.4], entrainement: [5.3, 4.1], forge: [3.7, 3.2] };
   function batis(L, bat) {
     const o = [{ x: 0, z: 0, hx: .72, hz: .3 }]; for (const x of [-3.35, 3.35]) for (const z of [-3.35, 3.35]) o.push({ x, z, hx: .42, hz: .42 });
     const g = GOUFFRE; for (const s of [-1, 1]) o.push({ x: g.x + s * 3.9, z: g.z - .6, r: 1.5 }, { x: g.x + s * 4.9, z: g.z - 1.4, r: 1.7 }, { x: g.x + s * 3.5, z: g.z - 3, r: 1.4 }, { x: g.x + s * 3.4, z: g.z - 5, r: 1.4 }, { x: g.x + s * 6.4, z: g.z - 2, r: 2 }, { x: g.x + s * 8.5, z: g.z - 3.4, r: 2.4 }, { x: g.x + s * 12, z: g.z - 5, r: 3 });
     for (const b of bat) {
-      const m = (x, z, hx, hz) => o.push({ x: b.x + x, z: b.z + z, hx, hz });
+      if (b.por) continue;   /* sur le dos de son propriétaire, qui déménage */ const m = (x, z, hx, hz) => o.push({ x: b.x + x, z: b.z + z, hx, hz });
       if (b.t === 'cabane') { const [a, c] = b.niv > 1 ? [2.35, 2.0] : [2.0, 1.8]; m(0, -c, a + .1, .13); m(-a, 0, .13, c + .1); m(a, 0, .13, c + .1); m(-(a + .5) / 2, c, (a - .5) / 2, .13); m((a + .5) / 2, c, (a - .5) / 2, .13); m(-a + .62, -.3, .46, .95); m(a - .52, -c + .6, .38, .36); m(a - .55, .05, .2, .2); if (b.niv > 1) m(a + .5, -.3, .35, .8); }
       else { const P = planDe(b), { a, b: c, pp } = P; m(0, -c, a + .17, .17); m(-a, 0, .17, c + .17); m(a, 0, .17, c + .17); if (pp) { m(-(a + pp) / 2, c, (a - pp) / 2, .17); m((a + pp) / 2, c, (a - pp) / 2, .17); } else m(0, c, a + .17, .17); for (const [x, z, hx, hz, n] of P.m) if ((n || 1) <= b.niv) m(x, z, hx, hz); }
-    } if (typeof Vivre !== 'undefined') o.push(...Vivre.obstacles()); L.obstacles(o);
+    } if (typeof Vivre !== 'undefined') o.push(...Vivre.obstacles()); if (typeof Quartiers !== 'undefined') o.push(...Quartiers.obstacles()); L.obstacles(o);
   }
-  return { PAS, Lieu, etage, surface, batis, zone, LIEUX, GOUFFRE, CHANTIER, chantier, PLAINE, EMPRISE, PLANS, planDe, dedans, places, Z1, Z2, FOND };
+  return { PAS, Lieu, etage, surface, batis, zone, LIEUX, GOUFFRE, CHANTIER, LOIN, chantier, PLAINE, EMPRISE, PLANS, planDe, dedans, places, Z1, Z2, FOND };
 })();
