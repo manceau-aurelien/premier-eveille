@@ -305,3 +305,27 @@ const CIEUX = {
   sarah: { voit: 'Il fait chaud. Elias, il fait chaud, ici.', va: ['Tu n’as rien ? Montre tes mains.', 'J’ai gardé des bandes au sec. Viens me voir, si tu saignes.'], camp: 'Toutes ces petites lumières… C’est nous qui avons fait ça ?', reflet: 'Elle tremble comme moi. Je ne sais pas si je vais pouvoir.', echo: ['Il faisait bon, là-bas ? … J’irais, rien que pour ça.', 'Le soleil est sous l’eau. J’ai gardé un peu de chaud dans les mains.', '{X} est revenu{e} avec des couleurs aux joues. De vraies couleurs.'] },
 };
 for (const k in CIEUX) { ECHOS[k].ciel = CIEUX[k].echo; ECHOS[k].va2 = CIEUX[k].va; }
+
+/* ---------- l'étage 3 (1.9) : un mot chacun, la première fois qu'il y descend avec Elias, et la première fois qu'il voit le Dernier. Textes de Claude, à valider (ETAGE-3-a-valider.md) ---------- */
+const OSSUAIRE = {
+  maya: ['Trop de virages. Je compte les pas, toi, compte les portes.', 'Il se lève lentement. Retiens ça.'],
+  marcus: ['On reste groupés. Personne ne tourne un coin tout seul.', 'Tout le monde est là ? Alors on y va.'],
+  arthur: ['C’est étroit. Je passe devant, vous n’aurez qu’à rester derrière.', 'Il est plus grand que moi. C’est bien la première fois.'],
+  romy: ['Des os. Bien.', 'Enfin.'],
+  jax: ['Ils se relèvent ? Tant mieux. Je n’avais pas fini.', 'Celui-là, il est à moi ! … D’accord. À nous.'],
+  victor: ['J’ai dessiné le plan. Il sera faux dans quelques jours. Je l’ai dessiné quand même.', 'Il ne guérit pas. C’est la seule phrase du Module que je trouve rassurante.'],
+  silas: ['La stèle est derrière nous. Je le dis pour tout le monde.', 'Je reste près de la porte. Quelqu’un doit bien rester près de la porte.'],
+  simon: ['Je n’ai pas peur. Je tremble, c’est différent.', 'Il nous regarde. Il n’a plus d’yeux, et il nous regarde.'],
+  leo: ['Un labyrinthe, ça a forcément une sortie. C’est même tout le principe.', 'Derrière lui, il y a un mur. Juste un mur. J’ai regardé.'],
+  sarah: ['Au moins, eux, ils ne saignent pas.', 'Si quelqu’un tombe, je le vois. Battez-vous tranquilles.'],
+  soren: ['Un couloir, un ennemi à la fois. C’est le meilleur endroit du donjon.', 'Tout le monde a une habitude. Donnez-moi une minute, je trouve la sienne.'],
+  kaia: ['Chantez quelque chose. N’importe quoi. Ces murs n’ont rien entendu depuis longtemps.', 'Respirez ! Il est seul, et nous, on est une meute !'],
+  claire: ['Restez où je peux vous voir. Tous.', 'Si ça tourne mal, on remonte. Personne n’a rien à prouver ici.'],
+  noeline: ['Les murs bougent. Pas maintenant. Mais ils y pensent.', 'Écoutez. Rien. Il ne fait aucun bruit. C’est ça qui me fait peur.'],
+  lazare: ['Un labyrinthe de droitiers. Tout tourne dans le mauvais sens.', 'Il tient son épée de la main droite. Le pauvre.'],
+  marthe: ['On est descendus à plusieurs. On remontera au même nombre. Je compte.', 'Bien. On y va en ordre. Et on revient en ordre, vous m’entendez ?'],
+  gaspard: ['Le règlement ne dit rien sur les squelettes. Rien du tout. J’ai vérifié.', 'J’ai bougé. Vous avez vu ? J’ai bougé.'],
+  joran: ['Regardez-les dormir. Ils ont encore leurs armes. Personne n’a eu l’idée de les leur prendre.', 'Voilà à quoi ça ressemble, d’être craint : on vous laisse seul dans une grande pièce.'],
+  tibor: ['C’est bas de plafond. Ça va.', 'Il est lourd. Je prends les pieds.'],
+  anselme: ['J’ai connu des brouillards plus bavards.', 'Il attend le passage, lui aussi. Depuis longtemps, on dirait.'],
+};

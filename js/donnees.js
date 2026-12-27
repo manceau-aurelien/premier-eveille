@@ -17,7 +17,7 @@ const ARMES = {
   hache: { n: 'Hache à deux mains', dit: 'Jax avait raison sur un point : rien ne résiste. Encore faut-il la lever.', b: 10.5, cad: 1.18, por: 2.0, demi: .95, eff: { f: 2.1 }, sc: { f: .25 }, mode: 'marteau', noyau: 1.9, poids: 5, rec: 9, contondant: .4, prix: 120, niv: 9, modele: 'hache' },
   lance: { n: 'Lance', dit: 'Elle garde les crocs loin de soi.', b: 4.3, cad: .66, por: 2.85, demi: .13, eff: { d: .6, f: .3 }, sc: { f: .12, d: .12 }, mode: 'estoc', noyau: 2.6, rec: 6, prix: 5, niv: 2, modele: 'lance' },
 };
-const JETS = { pierre: { n: 'Pierre', b: 1.7, v: 15, eff: { d: 1.05 }, sc: { d: .17, f: .06 }, noyau: 2.6, cad: .55, max: 12, r: .16, contondant: .3 }, couteau: { n: 'Couteau de lancer', b: 3.4, v: 20, eff: { d: 1.1 }, sc: { d: .18 }, noyau: 3, cad: .42, max: 6, r: .14, prix: 5, niv: 2, lot: 6 } };
+const JETS = { pierre: { n: 'Pierre', c: 'pierres', b: 1.7, v: 15, eff: { d: 1.05 }, sc: { d: .17, f: .06 }, noyau: 2.6, cad: .55, max: 12, r: .16, contondant: .3 }, couteau: { n: 'Couteau de lancer', c: 'couteaux', b: 3.4, v: 20, eff: { d: 1.1 }, sc: { d: .18 }, noyau: 3, cad: .42, max: 6, r: .14, prix: 5, niv: 2, lot: 6 } };
 const ESQUIVE = { d: 3.5, t: .27, cd: .62, iv: .24 };
 
 const MONSTRES = {
@@ -35,6 +35,7 @@ Object.assign(MONSTRES, {
 });
 MONSTRES.rival = { n: 'Duel', pv: 100, ess: 0, r: .42, dit: '' };                      // quelqu'un des vingt, le temps d'un duel (clans.js) : jamais dans S.mo
 const vieMax = m => m.pvm || MONSTRES[m.t].pv;
+
 const PEUPLE2 = { 4: { sterne: 18, heron: 5, raie: 0, etoile: 3 }, 5: { sterne: 32, heron: 16, raie: 1, etoile: 4 }, 6: { sterne: 40, heron: 9, raie: 5, etoile: 5 } };   // 90 Sternes, 30 Hérons, 6 Raies, 12 Étoiles : environ 13 800 Essences par jour, contre 1 700 à l'étage 1
 const REFLET = { duree: 15, part: .165, min: 400, max: 3000, autre: 200 };           // il tient quinze secondes sous vos coups, et chacun des siens prend un sixième de votre vie, quel que soit votre niveau
 const PEUPLE = { 1: { slime: 150, rat: 20, scarabee: 0 }, 2: { slime: 40, rat: 80, scarabee: 1 }, 3: { slime: 10, rat: 100, scarabee: 9 } };                                    // G, section C.2
@@ -63,6 +64,40 @@ const AME = 10000;                                                              
 const PRIX = { repas: 1, onguent: 2, potion: 20, superieure: 60, cabane2: 50 };                    // G ; Cabane niveau 2 : roman, jour 10
 const SOIN = { repas: 12, onguent: 26, potion: 40, superieure: 90, maxOnguents: 4, maxPotions: 4, accoutume: 75 };
 const quotaDu = c => 100 * 10 ** (c - 1);                                          // G : × 10 à chaque cycle réussi
+/* ---------- l'Armurerie, étage 3 en vue (version 1.9, demande d'Aurélien du 27/12/2026 ; noms, prix et textes « ~ », à valider) ----------
+   Une panoplie = une arme et une armure du même nom. Le Module la révèle quand quelqu'un a vaincu (ou cueilli) la créature qu'elle imite (guide A.1.5, le Savoir par l'Exploit). Rien n'est ramassé sur les bêtes (guide A.1.1). */
+QUALITE.push({ n: '', k: 2.7, prix: 1600 });                                       // 4 : une arme de panoplie
+Object.assign(ARMES, {
+  bec: { n: 'Bec de Héron', dit: 'Longue, étroite. Elle veut toujours aller tout droit.', b: 3.6, cad: .34, por: 1.95, demi: .18, eff: { a: .34, d: .22 }, sc: { f: .08, a: .1, d: .1 }, mode: 'estoc', noyau: 3, legere: 1, rec: 3, niv: 9, pan: 'heron', modele: 'bec' },
+  echine: { n: 'Échine de Raie', dit: 'Taillée d’une seule pièce. Quand elle tombe, tout ce qui est autour tombe un peu aussi.', b: 9.4, cad: 1.0, por: 2.2, demi: 1.0, eff: { f: 2 }, sc: { f: .25 }, mode: 'marteau', noyau: 1.9, poids: 5, rec: 11, contondant: .9, niv: 9, pan: 'raie', modele: 'echine' },
+  croissant: { n: 'Croissant d’Étoile', dit: 'Une lame courbe, si légère qu’on la croit partie avant soi.', b: 4.7, cad: .5, por: 2.1, demi: 1.1, eff: { d: .5, a: .22 }, sc: { f: .1, d: .12, a: .05 }, mode: 'taille', noyau: 2.4, legere: 1, rec: 4, niv: 9, pan: 'etoile', modele: 'croissant' },
+});
+Object.assign(ARMURES, {
+  heron: { n: 'Plumage du Héron', prix: 1900, red: .37, vit: 1.05, niv: 2, dit: 'Des lames d’acier fines comme des plumes. On ne l’entend pas marcher.', o: 'arm_heron', pan: 'heron' },
+  raie: { n: 'Dos de Raie', prix: 1900, red: .32, vit: .94, niv: 2, dit: 'Large, sombre, lourde. Les coups y glissent comme de l’eau.', o: 'arm_raie', pan: 'raie' },
+  etoile: { n: 'Manteau d’Étoile', prix: 1900, red: .38, vit: 1.03, niv: 2, dit: 'Il garde un peu de lumière dans ses coutures.', o: 'arm_etoile', pan: 'etoile' },
+});
+const PANOPLIES = {
+  heron: { n: 'La panoplie du Héron', arme: 'bec', armure: 'heron', bete: 'heron', c: '#9fdcf2', dit: 'Après une esquive, le coup suivant compte triple.', cache: 'Quelqu’un doit d’abord vaincre un Héron, à l’étage 2.' },
+  raie: { n: 'La panoplie de la Raie', arme: 'echine', armure: 'raie', bete: 'raie', c: '#a99af0', dit: 'Chaque coup étourdit tout ce qui entoure la cible, et qui vous frappe en souffre.', cache: 'Quelqu’un doit d’abord vaincre une Raie, à l’étage 2.' },
+  etoile: { n: 'La panoplie de l’Étoile', arme: 'croissant', armure: 'etoile', bete: 'etoile', c: '#ffcf86', dit: 'Les lames de lancer frappent bien plus fort et traversent un ennemi de plus.', cache: 'Quelqu’un doit d’abord cueillir une Étoile, à l’étage 2.' },
+};
+/* arm : niveau de l'Armurerie. perce : combien d'ennemis elle traverse ; retour : elle revient dans la main */
+Object.assign(JETS, {
+  acier: { n: 'Couteau d’acier', np: 'Huit couteaux d’acier', c: 'aciers', dit: 'Équilibré, deux fois plus mordant que ceux de la Cabane. Se ramasse.', b: 6.4, v: 23, eff: { d: 1.1 }, sc: { d: .18 }, noyau: 3, cad: .4, max: 8, r: .15, prix: 60, lot: 8, arm: 1 },
+  eclat: { n: 'Éclat d’Étoile', np: 'Cinq Éclats d’Étoile', c: 'eclats', dit: 'Il traverse trois ennemis et revient dans la main.', b: 11.5, v: 27, eff: { d: 1.15 }, sc: { d: .19 }, noyau: 3, cad: .42, max: 5, r: .2, prix: 500, lot: 5, arm: 2, perce: 3, retour: 1 },
+});
+/* ---------- l'étage 3, le dernier : tout est « ~ ». Le guide place les Boss tous les dix étages ; celui-ci est un choix d'Aurélien (27/12/2026).
+   v : vitesse ; por : allonge ; q : force du coup avant l'armure ; arm : secondes pendant lesquelles il annonce son coup. Rien ne dit d'où ils viennent : c'est à Aurélien d'en décider ---------- */
+Object.assign(MONSTRES, {
+  gardien: { n: 'Gardien', pv: 3600, ess: 220, r: .46, v: 2.7, e: 3, por: 2.5, q: 200, arm: .66, dit: 'De face, tout glisse sur son bouclier. Passez sur le côté, ou attendez qu’il frappe : c’est là qu’il s’ouvre.' },
+  archer: { n: 'Archer', pv: 1700, ess: 160, r: .42, v: 3.3, e: 3, por: 13, q: 150, arm: .95, dit: 'Il recule quand on approche. Un mur l’arrête, une lame lancée aussi.' },
+  lancier: { n: 'Lancier', pv: 2500, ess: 180, r: .43, v: 3.0, e: 3, por: 4.4, q: 172, arm: .52, dit: 'Il touche deux fois plus loin que vous. Après son second coup, il doit ramener la lance.' },
+  bourreau: { n: 'Bourreau', pv: 6000, ess: 420, r: .58, v: 2.2, e: 3, por: 3, q: 360, arm: 1.12, dit: 'Lent. Un seul coup suffit. Sa hache reste plantée dans la dalle : comptez jusqu’à un, et frappez.' },
+  veilleur: { n: 'Veilleur', pv: 1500, ess: 300, r: .42, v: 2.6, e: 3, por: 11, q: 105, arm: .8, dit: 'Tant qu’il tient sa lanterne, les morts se relèvent. Un seul coup rompt sa prière.' },
+  boss: { n: 'Le Dernier', pv: 220000, ess: 30000, r: 1.15, v: 3.1, e: 3, por: 5.4, q: 230, arm: .9, dit: 'Il a pris les armes de tous les autres. Ses blessures ne se referment pas.' },
+});
+const CLASSES3 = ['gardien', 'archer', 'lancier', 'bourreau', 'veilleur'];
 
 /* compétences uniques du niveau 1, proposées d'après la répartition des quatre statistiques */
 const POUVOIRS = {
@@ -110,5 +145,8 @@ const OUTILS = {
   couteau: { n: 'Couteaux de lancer', b: 3.1, cad: 1.45, por: 7, noyau: 3, loin: 1, eff: { d: .95 }, sc: { d: .17 }, rec: 2 },
   bouclier: { n: 'Bouclier de bois', b: 2.2, cad: 1.7, por: 1.45, noyau: 1.6, contondant: .5, garde: .6, eff: { f: .8, r: .5 }, sc: { f: .22 }, rec: 5 },
   lance: { n: 'Lance', b: 4, cad: 1.35, por: 2.7, noyau: 2.6, eff: { d: .7, f: .4 }, sc: { f: .12, d: .12 }, rec: 5 },
-  baton: { n: 'Bâton', b: 2.8, cad: 1.15, por: 1.95, noyau: 1.8, contondant: .5, eff: { f: .45, d: .45 }, sc: { f: .15, d: .08 }, rec: 5 },
+  baton: { n: 'Bâton', b: 2.8, cad: 1.15, por: 1.95, noyau: 1.8, contondant: .5, eff: { f: .45, d: .45 }, sc: { f: .15, d: .08 }, rec: 5 },  /* les panoplies : elles changent la place de chacun dans l'équipe. Le Héron frappe vite, la Raie tient devant, l'Étoile frappe de loin */
+  pan_heron: { n: 'Bec de Héron', b: 3.3, cad: .7, por: 1.95, noyau: 3, eff: { a: .42, d: .3 }, sc: { f: .08, a: .1, d: .1 }, rec: 3, pan: 'heron' },
+  pan_raie: { n: 'Échine de Raie', b: 11.5, cad: 1.5, por: 2.15, noyau: 1.9, poids: 2.4, contondant: .9, garde: .72, eff: { f: 1.3, r: .3 }, sc: { f: .22 }, rec: 9, multi: 4, pan: 'raie' },
+  pan_etoile: { n: 'Lames d’Étoile', b: 6.4, cad: 1.3, por: 9, noyau: 3, loin: 1, eff: { d: 1.15 }, sc: { d: .18 }, rec: 3, multi: 2, pan: 'etoile' },
 };
