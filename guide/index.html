@@ -3,7 +3,7 @@
 <meta name="description" content="Tout ce qu’on peut faire dans Premier Éveillé : se battre, progresser, bâtir une ville, vivre avec les autres, voter, descendre.">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:title" content="Premier Éveillé · Tout ce qu’on peut faire"><meta property="og:description" content="Un gouffre, une stèle noire, dix jours. Le guide illustré du jeu : se battre, bâtir une ville, vivre avec les autres, descendre."><meta property="og:url" content="https://manceau-aurelien.github.io/premier-eveille/guide/"><meta property="og:image" content="https://manceau-aurelien.github.io/premier-eveille/guide/images/apercu.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c4c7cf'/%3E%3Crect x='11' y='4' width='10' height='24' fill='%2317171f' stroke='%230d4a5c' stroke-width='1.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../polices.css?v=2.1"><link rel="stylesheet" href="guide.css?v=2.1"><noscript><style>#etage2,#etage3{display:block!important}#franchir,#franchir3,.partie{display:none}</style></noscript></head>
+<link rel="stylesheet" href="../polices.css?v=2.2"><link rel="stylesheet" href="guide.css?v=2.2"><noscript><style>#etage2,#etage3{display:block!important}#franchir,#franchir3,.partie{display:none}</style></noscript></head>
 <body data-lieu="surface">
 <a class="saut" href="#minute">Aller au résumé</a>
 <nav class="fil" aria-label="Sommaire"><p>Surface</p><ul><li><a href="#minute">En une minute</a></li><li><a href="#touches">Les touches</a></li><li><a href="#fort">Devenir plus fort</a></li><li><a href="#armes">S’armer, se soigner</a></li><li><a href="#camp">Le camp</a></li><li><a href="#autres">Les autres</a></li><li><a href="#clans">Les clans</a></li><li><a href="#adeux">Jouer à deux</a></li></ul><p>Étage 1</p><ul><li><a href="#etage1">Les trois zones</a></li><li><a href="#betes">Les bêtes</a></li><li><a href="#ordres">Les ordres</a></li></ul><p>Étage 2</p><ul><li><a href="#voile">Le voile</a></li></ul></nav>
@@ -58,7 +58,7 @@
       <li class="rang"><img class="ico" src="images/ico/couteau.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>Six couteaux de lancer</b><span>Cabane de niveau 2. Ils se ramassent après le lancer.</span></div><em>5<small>Essences</small></em></li>
       <li class="rang" data-f="acierL"><img class="ico" src="images/ico/couteau_acier.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>Huit couteaux d’acier</b><span>À l’Armurerie. Deux fois plus mordants que ceux de la Cabane.</span></div><em>60<small>Essences</small></em></li>
       <li class="rang"><img class="ico" src="images/ico/pierre.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>Pierres</b><span>Au pied des parois. 12 au plus.</span></div><em>gratuit</em></li>
-    </ul><p class="note">La même arme se rachète en acier (120), puis trempée (400), et se forge jusqu’à +5.</p></div>
+    </ul><p class="note">La même arme se rachète en acier (120), puis trempée (400), et se forge jusqu’à +5. On frappe ou on lance : jamais les deux à la fois.</p></div>
     <div><h3>Les armures</h3><ul class="rangs">
       <li class="rang"><img class="ico" src="images/ico/cuir.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>Cuir durci</b><span>Dégâts reçus : −20 %.</span></div><em>80<small>Essences</small></em></li><li class="rang"><img class="ico" src="images/ico/plates.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>Armure de fer</b><span>Dégâts reçus : −38 %. Vitesse : −4 %.</span></div><em>300<small>Essences</small></em></li><li class="rang"><img class="ico" src="images/ico/plates.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><b>Plates d’acier</b><span>Dégâts reçus : −52 %. Vitesse : −8 %.</span></div><em>900<small>Essences</small></em></li>
     </ul><h3>Les soins</h3><ul class="rangs">
@@ -131,15 +131,19 @@
 </section>
 <section class="bloc" data-lieu="surface">
   <header class="tete"><h2 id="adeux">Jouer à deux</h2><p class="quand">dès le jour 11</p></header>
-  <p class="intro">Un ami peut entrer dans votre partie, et jouer l’une des personnes du camp à la place de l’ordinateur. Vous vivez au camp et vous descendez ensemble, chacun sur son écran.</p>
+  <p class="intro">Un ami peut entrer dans votre partie, et jouer l’une des personnes du camp à la place de l’ordinateur. Vous descendez ensemble, ou chacun de votre côté, chacun sur son écran.</p>
   <figure class="large"><img src="images/adeux.webp" alt="Elias et Arthur côte à côte dans une salle du donjon, au milieu d’une meute de Rats" width="1600" height="783" loading="lazy" decoding="async"></figure>
   <div class="deux">
     <div><h3>L’inviter</h3><ul class="gestes"><li><kbd>Échap</kbd>, puis « Jouer à deux » : le jeu vous donne un lien.</li><li>Votre ami l’ouvre sur un ordinateur et choisit qui il veut être.</li><li>L’équiper à l’Armurerie, lui donner vos onguents.</li><li>Quand il s’en va, cette personne reprend sa vie, avec ce qu’il lui a appris.</li></ul></div>
-    <div><h3>Ensemble</h3><ul class="gestes"><li>Il a les mêmes gestes que vous, l’arme et le pouvoir de sa personne.</li><li>Se relever l’un l’autre (E), autant de fois qu’il le faut.</li><li>Crier Achève, Couvre-moi ou Recule : l’autre le voit et l’entend.</li><li>C’est vous qui changez d’étage, et il vous suit.</li><li>Un menu ouvert n’arrête plus le temps. Si l’un de vous tombe, le sien se referme.</li></ul></div>
+    <div><h3>Ensemble</h3><ul class="gestes"><li>Il a les mêmes gestes que vous, l’arme et le pouvoir de sa personne.</li><li>Se relever l’un l’autre (E), autant de fois qu’il le faut.</li><li>Crier Achève, Couvre-moi ou Recule : l’autre le voit et l’entend.</li><li>Un menu ouvert n’arrête plus le temps. Si l’un de vous tombe, le sien se referme.</li></ul></div>
   </div>
   <div class="deux inverse">
     <figure><img src="images/adeux2.webp" alt="Elias et Arthur attablés côte à côte à l’Auberge" width="1000" height="562" loading="lazy" decoding="async"></figure>
-    <div><h3>Au camp, il fait sa vie</h3><ul class="gestes"><li>Verser dans l’Ultimatum ou dans un projet, et choisir où poser un bâtiment.</li><li>Manger, se soigner, s’équiper, forger, avec l’Essence de sa personne.</li><li>S’asseoir à table ou près du feu, guérir au lit, s’exercer, enseigner.</li><li>Parler aux autres, leur payer une soupe, les inviter à descendre.</li><li>Voter au conseil, en se tenant près d’une bannière.</li><li>Vous proposer de dormir ou de descendre : vous acceptez avec E.</li></ul><p>Reposez-vous, ou exercez-vous, tous les deux en même temps : le temps file.</p></div>
+    <div><h3>Au camp</h3><ul class="gestes"><li>Verser dans l’Ultimatum ou dans un projet, et choisir où poser un bâtiment.</li><li>Manger, se soigner, s’équiper, forger, avec l’Essence de sa personne.</li><li>S’asseoir à table ou près du feu, guérir au lit, s’exercer, enseigner.</li><li>Parler aux autres, leur payer une soupe, les inviter à descendre.</li><li>Voter au conseil, en se tenant près d’une bannière.</li><li>Lire votre carnet, sur la table de la Maison.</li><li>Vous proposer de dormir : vous acceptez avec E.</li></ul><p>Reposez-vous, ou exercez-vous, tous les deux en même temps : le temps file.</p></div>
+  </div>
+  <div class="deux">
+    <div><h3>Chacun fait sa vie</h3><ul class="gestes"><li>Descendre, plonger et remonter quand il veut, par les mêmes passages que vous. Personne n’emmène l’autre.</li><li>Vous rejoindre : l’objectif, en haut à gauche, lui dit à quel étage vous êtes.</li><li>Au-dessus du soleil, combattre son propre reflet.</li></ul></div>
+    <div><h3>À savoir</h3><p>Il ne va que là où vous êtes déjà passé : découvrir un étage, c’est à vous. Si l’un de vous tombe et que personne ne vient, il se réveille au camp, presque sans vie, sans l’Essence gagnée depuis l’aube. L’autre continue sa journée.</p></div>
   </div>
 </section>
 </div>
@@ -233,6 +237,6 @@
 </section>
 </div>
 </main>
-<footer><p>Guide de la version 2.1. Les prix, les nombres et les distances viennent du code du jeu.</p><p>Pas encore dans le jeu : le jeu sur téléphone.</p><p><a href="../index.html">Jouer</a></p></footer>
-<script src="guide.js?v=2.1"></script>
+<footer><p>Guide de la version 2.2. Les prix, les nombres et les distances viennent du code du jeu.</p><p>Pas encore dans le jeu : le jeu sur téléphone.</p><p><a href="../index.html">Jouer</a></p></footer>
+<script src="guide.js?v=2.2"></script>
 </body></html>

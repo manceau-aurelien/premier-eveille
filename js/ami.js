@@ -5,7 +5,7 @@
    Tout ce qui arrive ici vient d'un autre ordinateur : on ne croit ni les nombres ni les noms. */
 const Ami = (() => {
   const nb = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : 0, mot = v => typeof v === 'string' && /^\w{1,40}$/.test(v) ? v : '', paie = (g, n) => g.ess >= n && (g.ess -= n, true), la = t => Ville.niv(t);
-  const VEUT = ['dormir', 'etage2', 'etage3', 'descendre'];
+  const VEUT = ['dormir'];   /* pour le reste, il fait ce qu'il veut (2.2) */
 
   /* chaque geste rend un petit objet s'il est fait, rien s'il est refusé. Dans la demande : v, quoi ; k, à qui ; c, combien (n est le numéro de la partie envoyée) */
   const FAIT = {
@@ -44,14 +44,14 @@ const Ami = (() => {
     cause(g, m) { const h = Camp.de(mot(m.v)); if (!h || !h.vivant || h.lieu !== 'surface' || h.dort || dist(h, g) > 5) return null; const R = Camp.r(h); R.stop = Math.max(R.stop || 0, 5); if (!h.tient) h.a = angle(g.x - h.x, g.z - h.z); if (R.amiJ !== S.jour) { R.amiJ = S.jour; Camp.lie(g, h, .02); } return {}; },
     /* donner : à quelqu'un du camp, ou à Elias */
     offre(g, m) {
-      const k = mot(m.k), quoi = m.v; if (k === 'elias') { const j = S.j; if (dist(j, g) > 6) return null; if (quoi === 'pot') { if (!(g.ong > 0) || j.onguents >= SOIN.maxOnguents) return null; g.ong--; } else if (quoi === 'onguent') { if (S.lieu !== 'surface' || j.onguents >= SOIN.maxOnguents || !paie(g, PRIX.onguent)) return null; } else if (quoi === 'repas') { if (S.lieu !== 'surface' || !j.faim || !paie(g, PRIX.repas)) return null; j.faim = 0; Sim.derive(); Camp.note('nourrit', g.k, 'elias'); return {}; } else return null; j.onguents++; Camp.note('tend', g.k); dit('tend', { k: g.k }); return {}; }
+      const k = mot(m.k), quoi = m.v; if (k === 'elias') { const j = S.j; if (M.ail || dist(j, g) > 6) return null; if (quoi === 'pot') { if (!(g.ong > 0) || j.onguents >= SOIN.maxOnguents) return null; g.ong--; } else if (quoi === 'onguent') { if (S.lieu !== 'surface' || j.onguents >= SOIN.maxOnguents || !paie(g, PRIX.onguent)) return null; } else if (quoi === 'repas') { if (S.lieu !== 'surface' || !j.faim || !paie(g, PRIX.repas)) return null; j.faim = 0; Sim.derive(); Camp.note('nourrit', g.k, 'elias'); return {}; } else return null; j.onguents++; Camp.note('tend', g.k); dit('tend', { k: g.k }); return {}; }
       const h = Camp.de(k); if (!h || h === g || !h.vivant || h.lieu !== S.lieu || h.terre > 0 || dist(h, g) > 6) return null; if (quoi === 'repas') { if (S.lieu !== 'surface' || !h.faim || !paie(g, PRIX.repas)) return null; h.faim = 0; Camp.lie(g, h, .08); Camp.note('nourrit', g.k, h.k); return {}; }
       if (quoi !== 'onguent' && quoi !== 'pot') return null; const s = Camp.stat(h); if (h.pv >= s.pvm * .95) return null; if (quoi === 'pot') { if (!(g.ong > 0)) return null; g.ong--; } else if (S.lieu !== 'surface' || !paie(g, PRIX.onguent)) return null; h.pv = Math.min(s.pvm, h.pv + SOIN.onguent * NIVEAU.bonus ** h.niv); Camp.lie(g, h, .06); Camp.note('soin', g.k, h.k); return {};
     },
     /* « Descends avec nous » : la réponse est la même que pour Elias */
-    invite(g, m) { const h = Camp.de(mot(m.v)); if (!h || h === g || !h.vivant || h.grp === 'elias') return null; if (Camp.membres('elias').length >= Camp.places()) return { m: 'plein' }; return { m: Camp.invite(h.k) ? 'oui' : 'non' }; },
-    /* proposer quelque chose qu'Elias décide : dormir, changer d'étage */
-    veut(g, m) { if (!VEUT.includes(m.v) || m.v === 'etage2' && !(S.etage2 > 1) || m.v === 'etage3' && !(S.etage3 > 1)) return null; Duo.H.veut = { q: m.v, t: S.joue, h: Date.now() }; dit('veut', { k: g.k, q: m.v }); return {}; },
+    invite(g, m) { const h = Camp.de(mot(m.v)); if (M.ail || !h || h === g || !h.vivant || h.grp === 'elias') return null; if (Camp.membres('elias').length >= Camp.places()) return { m: 'plein' }; return { m: Camp.invite(h.k) ? 'oui' : 'non' }; },
+    /* proposer ce qui se fait forcément à deux : dormir. Elias décide, et seulement s'il est au camp */
+    veut(g, m) { if (!VEUT.includes(m.v) || M.ail) return null; Duo.H.veut = { q: m.v, t: S.joue, h: Date.now() }; dit('veut', { k: g.k, q: m.v }); return {}; },
   };
   /* au fond, on ne peut que se passer un onguent */
   const EN_BAS = new Set(['offre']);
