@@ -6,6 +6,8 @@ const CLANS = {
   ruche: { n: 'la Ruche', N: 'La Ruche', de: 'de la Ruche', c: '#e6a93a', loi: 'table', chefs: ['kaia', 'marthe', 'claire', 'sarah'], phare: ['auberge', 'infirmerie'], idee: 'Personne ne mange seul, personne ne saigne seul.', veut: 'Des tables, des lits, et plus une porte fermée.' },
   loups: { n: 'les Loups', N: 'Les Loups', de: 'des Loups', c: '#9384d0', loi: 'merite', chefs: ['joran', 'soren', 'silas', 'jax'], phare: ['armurerie', 'forge', 'maison'], idee: 'Ce qu’on gagne, on le garde. Ce qu’on tient aussi.', veut: 'L’Armurerie, et que chacun le sache.' },
   elias: { n: 'votre clan', N: 'Le clan d’Elias', de: 'de votre clan', c: '#6fc3e6', loi: 'treve', chefs: [], phare: [], idee: 'Ce que vous en ferez.', veut: 'Ce que vous déciderez.' },
+  /* le clan que fonde l'ami (2.3) : il porte le nom de la personne qui le mène, et lui reste quand l'ami s'en va */
+  ami: { get q() { const o = typeof S !== 'undefined' && S && S.clans && S.clans.L.ami; return o && DIX[o.chef] ? DIX[o.chef].n : 'quelqu’un'; }, get du() { return (/^[AEIOUÉ]/.test(this.q) ? 'd’' : 'de ') + this.q; }, get n() { return 'le clan ' + this.du; }, get N() { return 'Le clan ' + this.du; }, get de() { return 'du clan ' + this.du; }, c: '#62bd7c', loi: 'table', chefs: [], phare: [], idee: 'On verra bien où ça nous mène.', veut: 'Ceux qui ont choisi de marcher ensemble.' },
 };
 /* les lois : une seule à la fois, jusqu'au conseil suivant */
 const EDITS = {
