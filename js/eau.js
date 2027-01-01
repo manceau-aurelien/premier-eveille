@@ -128,7 +128,7 @@ const Eau = (() => {
     reflets(dt, vdt); etoiles(dt); surface(dt);
   }
   function reflets(dt, vdt) {
-    const j = S.j, V = Vis, moi = Duo.invite ? Duo.qui : 'elias', corps = Duo.invite ? V.gens.elias : V.heros, L = S.mo.filter(m => m.t === 'reflet'), ds = Math.hypot(j.x - SO.x, j.z - SO.z), seul = S.lieu === 'etage2' && ds < 13 && !L.length && S.refl !== S.jour; tr.push([j.x, j.z, j.a, j.v || 0]); if (tr.length > 40) tr.shift(); if (S.lieu !== 'etage2') { for (const k in refl) refl[k].o.visible = false; if (V.heros.cal !== undefined) calque(V.heros, true); return; }
+    const j = S.j, V = Vis, moi = Duo.invite ? Duo.qui : 'elias', corps = Duo.invite ? V.gens.elias : V.heros, L = S.mo.filter(m => m.t === 'reflet'), ds = Math.hypot(j.x - SO.x, j.z - SO.z), seul = S.lieu === 'etage2' && ds < 13 && !L.length && !j.om; tr.push([j.x, j.z, j.a, j.v || 0]); if (tr.length > 40) tr.shift(); if (S.lieu !== 'etage2') { for (const k in refl) refl[k].o.visible = false; if (V.heros.cal !== undefined) calque(V.heros, true); return; }
     // d'abord il traîne, presque rien ; puis il s'arrête
     const dbl = double(moi), mien = L.find(m => m.qui === moi); calque(V.heros, true, !(seul || mien)); for (const k in refl) if (!L.some(m => m.qui === k) && !(k === moi && seul)) refl[k].o.visible = false;
     const vet = a => { for (const q of ['elias_bandes', 'elias_bottes', 'elias_cape']) if (a.plus[q] && corps && corps.plus[q]) a.plus[q].visible = corps.plus[q].visible; };   /* chez l'ami, V.heros n'est pas Elias : pas de bandes ni de cape */

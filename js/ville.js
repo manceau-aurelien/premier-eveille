@@ -2,20 +2,20 @@
 /* PREMIER ÉVEILLÉ — la ville : ce qui se débloque, ce que chaque lieu permet, qui occupe quelle place. Rien n'est dessiné ici.
    Un bâtiment posé : S.bat[i] = { t, x, z, niv, j, pour }. L'Essence versée vers le prochain niveau : S.proj[t]. Les meubles et les places viennent de Carte.PLANS. */
 const Ville = (() => {
-  const bat = t => t === 'feu' ? S.feu : S.bat.find(b => b.t === t), niv = t => { const b = bat(t); return b ? b.niv : 0; };
+  const base = t => t.startsWith('halle_') ? 'halle' : t, bat = t => t === 'feu' ? S.feu : t.startsWith('halle_') ? S.bat.find(b => b.t === 'halle' && b.c === t.slice(6)) : S.bat.find(b => b.t === t), niv = t => { const b = bat(t); return b ? b.niv : 0; };
   /* ---------- ce que le Module montre (guide D.3) ---------- */
-  function visible(t) { if (t === 'cabane') return true; if (!bat('cabane')) return false; if (t === 'armurerie') return niv('auberge') > 0 && niv('infirmerie') > 0; if (t === 'entrainement') return niv('armurerie') > 0; if (t === 'forge') return niv('armurerie') > 1; return true; }
+  function visible(t) { if (t === 'cabane') return true; if (!bat('cabane')) return false; if (t.startsWith('halle_')) return Halles.visible(t.slice(6)); if (t === 'armurerie') return niv('auberge') > 0 && niv('infirmerie') > 0; if (t === 'entrainement') return niv('armurerie') > 0; if (t === 'forge') return niv('armurerie') > 1; return true; }
   /* la prochaine étape d'un bâtiment : le construire, ou l'agrandir */
-  function etape(t) { const B = BATIMENTS[t], b = bat(t), n = (b ? b.niv : 0) + 1, prix = n === 1 ? B.prix : (B.suite || [])[n - 2]; return prix && visible(t) && t !== 'cabane' ? { t, n, prix, verse: Math.min(prix, S.proj[t] || 0), b } : null; }
+  function etape(t) { const B = BATIMENTS[base(t)], b = bat(t), n = (b ? b.niv : 0) + 1, prix = n === 1 ? B.prix : (B.suite || [])[n - 2]; return prix && visible(t) && t !== 'cabane' ? { t, n, prix, verse: Math.min(prix, S.proj[t] || 0), b } : null; }
   const etapes = () => ORDRE_BAT.map(etape).filter(Boolean), pret = t => { const e = etape(t); return !!e && e.n === 1 && e.verse >= e.prix; };
   const sait = (t, n) => niv(t) >= n || !!(S.sait && S.sait[t + n]);
   /* verser vers une étape. Renvoie ce qui a été pris ; un agrandissement plein se fait tout seul, un nouveau bâtiment attend qu'on lui choisisse une place */
   function pousse(t, n) { const e = etape(t); if (!e) return 0; n = Math.min(n, e.prix - e.verse); if (n <= 0) return 0; S.proj[t] = e.verse + n; if (S.proj[t] >= e.prix) { if (e.n > 1) agrandit(t); else { S.plein = S.plein || {}; S.plein[t] = S.jour; } } return n; }
   const vus = () => ORDRE_BAT.filter(visible).join(); function revele(avant) { for (const t of ORDRE_BAT) if (visible(t) && !avant.includes(t)) dit('revele', { b: t }); }
   function agrandit(t) { const b = bat(t), av = vus(); if (!b) return; b.niv++; S.proj[t] = 0; Carte.batis(M.lieux.surface, S.bat); dit('bati', { b, niv: b.niv }); revele(av); }
-  function pose(t, x, z, qui) { const av = vus(), b = { t, x, z, niv: 1, j: S.jour }; S.bat.push(b); if (t !== 'cabane') { S.proj[t] = 0; if (S.plein) delete S.plein[t]; } Carte.batis(M.lieux.surface, S.bat); Quartiers.apres(); dit('bati', { b, qui }); revele(av); return b; }
+  function pose(t, x, z, qui) { const av = vus(), b = { t: base(t), x, z, niv: 1, j: S.jour }; if (t !== b.t) b.c = t.slice(6); S.bat.push(b); if (t !== 'cabane') { S.proj[t] = 0; if (S.plein) delete S.plein[t]; } Carte.batis(M.lieux.surface, S.bat); Quartiers.apres(); dit('bati', { b, qui }); revele(av); return b; }
   /* déplacer ce qui est déjà debout : le Module défait et refait ailleurs, pour un vingtième du prix */
-  const prixBouge = b => b.t === 'cabane' ? 2 : Math.max(20, Math.round(BATIMENTS[b.t].prix * .05)), bougeable = b => !(Clans.on() && S.clans.portes[b.t] && S.clans.portes[b.t].c !== S.j.clan);
+  const prixBouge = b => b.t === 'cabane' ? 2 : Math.max(20, Math.round(BATIMENTS[b.t].prix * .05)), bougeable = b => b.t === 'halle' ? b.c === S.j.clan && (b.c === 'elias' || !!Duo.invite || Clans.joue(b.c)) : !(Clans.on() && S.clans.portes[b.t] && S.clans.portes[b.t].c !== S.j.clan);
   function deplace(b, x, z) { const j = S.j, p = prixBouge(b); if (!bougeable(b) || j.ess < p || !Sim.libreChantier(b.t, x, z, b)) return false; j.ess -= p; for (const g of S.gens) if (g.tient && g.tient.t === b.t && Math.hypot(g.x - b.x, g.z - b.z) < 9) Camp.quitte(g); const x0 = b.x, z0 = b.z; b.x = x; b.z = z; Carte.batis(M.lieux.surface, S.bat); Quartiers.apres(); for (const g of S.gens) if (g.lieu === 'surface' && !g.tient) Camp.degage(g); dit('paye', { n: p }); dit('bati', { b, bouge: 1, x0, z0 }); return true; }
   /* une place libre dans la zone lumineuse, sans trop s'éloigner (Victor : « il lui faut de l'espace ») */
   function terrain(t) { for (let q = 9; q < Carte.chantier(S.bat); q += 1.5) for (let i = 0; i < 26; i++) { const a = (i % 2 ? 1 : -1) * (.5 + (i >> 1) * .19), x = Math.round(Math.sin(a) * q * 2) / 2, z = Math.round(Math.cos(a) * q * 2) / 2; if (Sim.libreChantier(t, x, z)) return [x, z]; } return null; }
@@ -35,16 +35,16 @@ const Ville = (() => {
   function tenu(dt) {
     const j = S.j, q = j.tient, st = j.st; q.t += dt; j.v = 0; j.x = q.x; j.z = q.z; if (j.saigne > 0) { j.saigne = Math.max(0, j.saigne - dt * (q.k === 'lit' ? 6 : 1)); if (!j.saigne) dit('coagule'); } if (j.hot > 0) { const h = Math.min(j.hot, dt * 7.5); j.hot -= h; j.pv = Math.min(st.pvm, j.pv + h); }
     j.pv = Math.min(st.pvm, j.pv + dt * (.22 + .13 * st.r) * (j.faim ? .3 : 1) * (q.k === 'lit' ? HALO() : 1)); if (j.niv) j.mana = Math.min(st.manam, j.mana + dt * 3.1);
-    if (q.k === 'banc' || q.k === 'chaise') { if (j.plat && q.t > 2.6) mange(j.plat); }
+    if (q.k === 'banc' || q.k === 'chaise') { if (j.plat && q.t > 2.6) mange(j.plat); } if (j.rep) Forme.pas(dt, false);
     if (q.k === 'lit' && j.pv >= st.pvm && !q.fini) { q.fini = 1; dit('remis'); }
     if (q.k === 'exo') exerce(q, dt); if (q.k === 'poste') enseigne(dt);
   }
 
   /* ---------- à table ---------- */
-  function commande(k, b) { const P = PLATS[k], j = S.j; if (!P || !b || b.niv < P.niv || j.ess < P.prix) return false; j.ess -= P.prix; j.plat = k; dit('paye', { n: P.prix }); dit('commande', { k }); return true; }
+  function commande(k, b) { const P = PLATS[k], j = S.j; if (!P || !b || b.niv < P.niv || j.ess < P.prix) return false; j.ess -= P.prix; if (b.t === 'halle' && b.c !== j.clan && !Duo.invite) Halles.paie(b.c, P.prix); j.plat = k; dit('paye', { n: P.prix }); dit('commande', { k }); return true; }
   function mange(k) {
     const j = S.j, P = PLATS[k]; j.plat = ''; if (Duo.invite) Duo.agit.fait('mange', { v: k }); if (k === 'alcool') { j.ivre = 70; Sim.derive(); const L = voisins(); for (const g of L) { g.trauma = Math.max(0, +(g.trauma - .2).toFixed(2)); g.conf = +borne(g.conf + .05, 0, 1).toFixed(2); } const g = L.filter(g => (g.aveu || 0) < 2 && g.conf > .3).sort((a, b) => (a.aveu || 0) - (b.aveu || 0))[0]; dit('trinque', { n: L.length }); if (g && !Duo.invite) { dit('aveu', { k: g.k, i: g.aveu || 0 }); g.aveu = (g.aveu || 0) + 1; } return; }
-    j.pv = Math.min(j.st.pvm, j.pv + P.pv * NIVEAU.bonus ** j.niv); j.faim = 0; if (P.tient) j.repu = S.jour + 1; if (P.fort) j.festin = S.jour + 1; Sim.derive(); for (const g of voisins()) g.conf = +borne(g.conf + .015, 0, 1).toFixed(3); dit('repas', { k });
+    j.pv = Math.min(j.st.pvm, j.pv + P.pv * NIVEAU.bonus ** j.niv); Forme.nourrit(j, k); Sim.derive(); for (const g of voisins()) g.conf = +borne(g.conf + .015, 0, 1).toFixed(3); dit('repas', { k });
   }
   /* ceux qui sont attablés près d'Elias */
   const voisins = () => S.gens.filter(g => g.vivant && g.tient && ['banc', 'siege'].includes(g.tient.k) && Math.hypot(g.x - S.j.x, g.z - S.j.z) < 3.4);
@@ -84,6 +84,6 @@ const Ville = (() => {
   /* ---------- où est-on ? ---------- */
   const dedans = p => S.lieu === 'surface' ? S.bat.find(b => Carte.dedans(b, p, .1)) || null : null;
   function monte(b, haut) { b.et = haut ? 1 : 0; Carte.batis(M.lieux.surface, S.bat); const q = Carte.PLANS[haut ? 'etage' : 'maison'].i.find(i => i.k === (haut ? 'descendre' : 'monter')); Object.assign(S.j, { et: haut ? 1 : 0, x: b.x + q.x, z: b.z + q.z, but: null }); dit('escalier', { haut }); }
-  function reprend() { S.proj = Object.assign({ auberge: 0, infirmerie: 0, maison: 0 }, S.proj); for (const t of ORDRE_BAT) S.proj[t] = S.proj[t] || 0; for (const b of S.bat) { delete b.et; if (b.niv > 3 || !(b.niv >= 1)) b.niv = 1; } stock(); const j = S.j; j.et = 0; j.tient = null; j.plat = j.plat || ''; if (j.armure && !ARMURES[j.armure]) j.armure = ''; { const s = Sac.net(j.sac); j.sac = {}; for (const k in s) if (Sac.estArmure(k)) j.sac[k] = s[k]; } Resu.lache(j); }
-  return { prixBouge, bougeable, deplace, bat, niv, visible, etape, etapes, pret, sait, pousse, pose, terrain, agrandit, libre, libres, monde, installe, leve, tenu, allure, commande, mange, voisins, stock, LIMITE, depose, puise, lave, prixAme, rappel, verseAme, sauveElias, EXO, qualite, facteur, nomArme, nomNeuf, connue, acheteArme, acheteArmure, acheteJet, degre, prixForge, forge, forgeA, dedans, monte, reprend, HALO };
+  function reprend() { S.proj = Object.assign({ auberge: 0, infirmerie: 0, maison: 0 }, S.proj); for (const t of ORDRE_BAT) S.proj[t] = S.proj[t] || 0; { const vu = {}; S.bat = S.bat.filter(b => b.t !== 'halle' || CLANS[b.c] && !vu[b.c] && (vu[b.c] = 1)); } for (const b of S.bat) { delete b.et; if (b.niv > 3 || !(b.niv >= 1)) b.niv = 1; } stock(); const j = S.j; j.et = 0; j.tient = null; j.plat = j.plat || ''; if (j.armure && !ARMURES[j.armure]) j.armure = ''; { const s = Sac.net(j.sac); j.sac = {}; for (const k in s) if (Sac.estArmure(k)) j.sac[k] = s[k]; } Resu.lache(j); }
+  return { base, prixBouge, bougeable, deplace, bat, niv, visible, etape, etapes, pret, sait, pousse, pose, terrain, agrandit, libre, libres, monde, installe, leve, tenu, allure, commande, mange, voisins, stock, LIMITE, depose, puise, lave, prixAme, rappel, verseAme, sauveElias, EXO, qualite, facteur, nomArme, nomNeuf, connue, acheteArme, acheteArmure, acheteJet, degre, prixForge, forge, forgeA, dedans, monte, reprend, HALO };
 })();

@@ -54,7 +54,7 @@ Object.assign(ARGUMENTS, {
 });
 MOTS_CLANS.recrute.ami = MOTS_CLANS.recrute.elias;
 /* les trois rôles : n, son nom ; d, ce qu'il fait */
-const ROLES = { second: { n: 'Bras droit', d: 'Recrute à votre place, une fois par jour, et parle aux vôtres quand vous n’en avez pas le temps.' }, intendant: { n: 'Intendant', d: 'Nourrit ceux des vôtres qui n’ont plus rien, de sa bourse.' }, voix: { n: 'Voix', d: 'Parle aux autres chefs : vos pactes passent mieux, et vous pouvez l’envoyer négocier.' } };
+const ROLES = { second: { n: 'Bras droit', d: 'Recrute à votre place, une fois par jour, et parle aux vôtres quand vous n’en avez pas le temps.' }, intendant: { n: 'Intendant', d: 'Nourrit ceux des vôtres qui n’ont plus rien, et remplit le garde-manger de la Halle.' }, voix: { n: 'Voix', d: 'Parle aux autres chefs : vos pactes passent mieux, et vous pouvez l’envoyer négocier.' } };
 /* comment se porte un clan, de bas en haut */
 const COHESION = [[0, 'Au bord de la rupture'], [22, 'Divisé'], [38, 'Fragile'], [52, 'Uni'], [70, 'Soudé']];
 const PACTES = { treve: { n: 'Trêve', le: 'une trêve', j: 5, d: 'On ne force personne de l’autre clan, et on ne défie pas son chef.' }, alliance: { n: 'Alliance', le: 'une alliance', j: 8, d: 'Comme une trêve, et nos portes s’ouvrent, on se défend, on vote plutôt l’un pour l’autre.' } };

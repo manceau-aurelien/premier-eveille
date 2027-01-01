@@ -31,7 +31,7 @@ Object.assign(MONSTRES, {
   heron: { n: 'Héron Lancier', pv: 340, ess: 125, r: .6, v: 3.5, e: 2, lance: 66, aile: 36, dit: 'Il frappe là où l’eau a bougé, et son bec reste planté. Sa tête est alors à votre portée ; le reste du temps, vous n’avez que ses pattes. Une pierre jetée le trompe.' },
   raie: { n: 'Raie des Nuées', pv: 1150, ess: 1000, r: 2.3, v: 3.4, e: 2, gueule: 3.4, saut: 112, retombe: 38, queue: 30, echoue: 6.4, dit: 'Quand le ciel s’assombrit sous vos pieds, courez. Elle saute dans la direction où elle nage : si elle retombe sur un îlot, elle est échouée.' },
   etoile: { n: 'Étoile Filante', pv: 1, ess: 150, r: .45, v: .5, e: 2, dit: 'Il suffit de se pencher. À condition que l’eau n’ait pas bougé.' },
-  reflet: { n: 'Reflet', pv: 400, ess: 400, r: .42, e: 2, dit: 'Il porte exactement ce que vous portez : votre arme, votre force, votre Essence. Il se lève une fois par jour, au-dessus du soleil, et il se souvient de vous.' },
+  reflet: { n: 'Reflet', pv: 400, ess: 400, r: .42, e: 2, dit: 'Il porte exactement ce que vous portez : votre arme, votre force, votre Essence. Il ne se lève qu’une fois, au-dessus du soleil. Vaincu, il vous laisse passer.' },
 });
 MONSTRES.rival = { n: 'Duel', pv: 100, ess: 0, r: .42, dit: '' };                      // quelqu'un des vingt, le temps d'un duel (clans.js) : jamais dans S.mo
 const vieMax = m => m.pvm || MONSTRES[m.t].pv;
@@ -42,20 +42,21 @@ const PEUPLE = { 1: { slime: 150, rat: 20, scarabee: 0 }, 2: { slime: 40, rat: 8
 /* prix : premier niveau ; suite : niveaux 2 et 3 (G, guide D.2 et D.3 ; « ~ » : le guide ne donne pas de prix). apport : ce que chaque niveau ajoute. Le Module montre le prix du niveau suivant mais cache son contenu (guide D.2). */
 const BATIMENTS = {
   cabane: { n: 'Cabane de l’Aventurier', prix: 10, dit: 'Un toit, une paillasse, une table. Nourriture, soin et arme contre de l’Essence.' },
-  auberge: { n: 'Auberge', prix: 1000, suite: [2000, 4000], dit: 'Deux grandes tables, douze places. On y mange ensemble, et on y décide du lendemain.', apport: ['La Soupe, douze places', 'Le Repas complet et l’alcool', 'Le Festin, une table de plus'] },
+  auberge: { n: 'Auberge', prix: 1000, suite: [2000, 4000], dit: 'Deux grandes tables, douze places. On y mange ensemble, et on y décide du lendemain.', apport: ['La Soupe, 12 repas en réserve, un sac de 4', 'Le Repas complet et l’alcool, 24 repas, un sac de 7', 'Le Festin, 40 repas, un sac de 10'] },
   infirmerie: { n: 'Infirmerie', prix: 1000, suite: [2000, 4000], dit: 'Trois lits sous un halo vert : allongé, on y guérit trois fois plus vite.', apport: ['Potion mineure, halo × 3, réserve commune', 'Potion de Soin supérieure, halo × 4', 'La Résurrection, halo × 5'] },
-  maison: { n: 'Maison individuelle', prix: 1000, suite: [2000, 4000], dit: 'Un salon, une chambre à l’étage, un vrai lit, un bain. Pour une seule personne.', apport: ['La Soupe, un vrai lit', 'Le Repas complet, une bibliothèque', 'Le Festin, un portrait'] },
+  maison: { n: 'Maison individuelle', prix: 1000, suite: [2000, 4000], dit: 'Un salon, une chambre à l’étage, un vrai lit, un bain. Pour une seule personne.', apport: ['La Soupe, un vrai lit : Vie et Mana + 10 %', 'Le Repas complet, le lit : + 14 % pendant deux jours', 'Le Festin, le lit : + 18 % pendant trois jours'] },
   armurerie: { n: 'Armurerie', prix: 5000, suite: [10000], dit: 'Armes d’acier, cuir durci, armures de fer.', apport: ['Armes d’acier, cuir et fer', 'Armes trempées et plates'] },
   entrainement: { n: 'Salle d’entraînement', prix: 2000, dit: 'Mannequin, cible, poteaux, bille de bois. On s’y endurcit sans risquer sa vie, jusqu’au Niveau 1.' },                    // ~ prix
   forge: { n: 'Forge', prix: 10000, dit: 'Un foyer, une enclume. On y améliore soi-même ce qu’on porte.' },
+  halle: { n: 'Halle', prix: 2500, suite: [5000, 10000], dit: 'La maison d’un clan : une cuisine, une table, des couchettes, et un garde-manger qui n’est qu’à lui.', apport: ['La Soupe, deux couchettes, 18 repas de côté', 'Le Repas complet, une couchette de plus, 36 repas', 'Le Festin, 60 repas'] },   // ~ (2.5)
 };
 const ORDRE_BAT = ['auberge', 'infirmerie', 'maison', 'armurerie', 'entrainement', 'forge'];
 /* à table : G pour les prix ; les effets sont adaptés (~) */
-const PLATS = {
-  soupe: { n: 'La Soupe', prix: 1, niv: 1, pv: 20, dit: 'Plus consistante que celle de la Cabane, mais sans saveur.', o: 'bol' },
-  complet: { n: 'Le Repas complet', prix: 2, niv: 2, pv: 40, tient: 1, dit: 'Il tient au corps : demain matin, pas de faim.', o: 'assiette' },
+const PLATS = {   /* bon : forces en plus (%) ; dur : jusqu'au combientième matin ; emp : prix à emporter (2.5, « ~ ») */
+  soupe: { n: 'La Soupe', prix: 1, niv: 1, pv: 20, bon: 5, dur: 1, emp: 3, dit: 'Plus consistante que celle de la Cabane, mais sans saveur.', o: 'bol' },
+  complet: { n: 'Le Repas complet', prix: 2, niv: 2, pv: 40, bon: 10, dur: 2, emp: 12, dit: 'Il tient au corps : demain matin, pas de faim.', o: 'assiette' },
   alcool: { n: 'Une chope', prix: 1, niv: 2, pv: 0, dit: 'Les langues se délient. La main, elle, tremble un moment.', o: 'chope' },
-  festin: { n: 'Le Festin', prix: 3, niv: 3, pv: 60, tient: 1, fort: 1, dit: 'Il tient au corps, et donne un dixième de Force et d’Agilité en plus jusqu’à demain soir.', o: 'assiette' },
+  festin: { n: 'Le Festin', prix: 3, niv: 3, pv: 60, bon: 16, dur: 3, emp: 40, dit: 'Deux matins sans faim. On se surprend à se tenir droit.', o: 'assiette' },
 };
 /* qualité des armes : 0 rouillée, 1 fer (Cabane niveau 2), 2 acier (Armurerie), 3 trempée (Armurerie niveau 2) ; la Forge ajoute 7 % par degré, cinq fois */
 const QUALITE = [{ n: '', k: 1 }, { n: '', k: 1 }, { n: ' d’acier', k: 1.4, prix: 120 }, { n: ' trempée', nm: ' trempé', k: 1.85, prix: 400 }], FORGE = { max: 5, k: .07, prix: n => Math.round(40 * 1.8 ** n / 5) * 5 };
@@ -90,12 +91,12 @@ Object.assign(JETS, {
 /* ---------- l'étage 3, le dernier : tout est « ~ ». Le guide place les Boss tous les dix étages ; celui-ci est un choix d'Aurélien (27/12/2026).
    v : vitesse ; por : allonge ; q : force du coup avant l'armure ; arm : secondes pendant lesquelles il annonce son coup. Rien ne dit d'où ils viennent : c'est à Aurélien d'en décider ---------- */
 Object.assign(MONSTRES, {
-  gardien: { n: 'Gardien', pv: 3600, ess: 220, r: .46, v: 2.7, e: 3, por: 2.5, q: 200, arm: .66, dit: 'De face, tout glisse sur son bouclier. Passez sur le côté, ou attendez qu’il frappe : c’est là qu’il s’ouvre.' },
-  archer: { n: 'Archer', pv: 1700, ess: 160, r: .42, v: 3.3, e: 3, por: 13, q: 150, arm: .95, dit: 'Il recule quand on approche. Un mur l’arrête, une lame lancée aussi.' },
-  lancier: { n: 'Lancier', pv: 2500, ess: 180, r: .43, v: 3.0, e: 3, por: 4.4, q: 172, arm: .52, dit: 'Il touche deux fois plus loin que vous. Après son second coup, il doit ramener la lance.' },
-  bourreau: { n: 'Bourreau', pv: 6000, ess: 420, r: .58, v: 2.2, e: 3, por: 3, q: 360, arm: 1.12, dit: 'Lent. Un seul coup suffit. Sa hache reste plantée dans la dalle : comptez jusqu’à un, et frappez.' },
-  veilleur: { n: 'Veilleur', pv: 1500, ess: 300, r: .42, v: 2.6, e: 3, por: 11, q: 105, arm: .8, dit: 'Tant qu’il tient sa lanterne, les morts se relèvent. Un seul coup rompt sa prière.' },
-  boss: { n: 'Le Dernier', pv: 220000, ess: 30000, r: 1.15, v: 3.1, e: 3, por: 5.4, q: 230, arm: .9, dit: 'Il a pris les armes de tous les autres. Ses blessures ne se referment pas.' },
+  gardien: { n: 'Gardien', pv: 3600, ess: 285, r: .46, v: 2.7, e: 3, por: 2.5, q: 200, arm: .66, dit: 'De face, tout glisse sur son bouclier. Passez sur le côté, ou attendez qu’il frappe : c’est là qu’il s’ouvre.' },
+  archer: { n: 'Archer', pv: 1700, ess: 210, r: .42, v: 3.3, e: 3, por: 13, q: 150, arm: .95, dit: 'Il recule quand on approche. Un mur l’arrête, une lame lancée aussi.' },
+  lancier: { n: 'Lancier', pv: 2500, ess: 235, r: .43, v: 3.0, e: 3, por: 4.4, q: 172, arm: .52, dit: 'Il touche deux fois plus loin que vous. Après son second coup, il doit ramener la lance.' },
+  bourreau: { n: 'Bourreau', pv: 6000, ess: 550, r: .58, v: 2.2, e: 3, por: 3, q: 360, arm: 1.12, dit: 'Lent. Un seul coup suffit. Sa hache reste plantée dans la dalle : comptez jusqu’à un, et frappez.' },
+  veilleur: { n: 'Veilleur', pv: 1500, ess: 390, r: .42, v: 2.6, e: 3, por: 11, q: 105, arm: .8, dit: 'Tant qu’il tient sa lanterne, les morts se relèvent. Un seul coup rompt sa prière.' },
+  boss: { n: 'Le Dernier', pv: 220000, ess: 36000, r: 1.15, v: 3.1, e: 3, por: 5.4, q: 230, arm: .9, dit: 'Il a pris les armes de tous les autres. Ses blessures ne se referment pas.' },
 });
 const CLASSES3 = ['gardien', 'archer', 'lancier', 'bourreau', 'veilleur'];
 
