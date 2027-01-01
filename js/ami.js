@@ -5,7 +5,7 @@
    Tout ce qui arrive ici vient d'un autre ordinateur : on ne croit ni les nombres ni les noms. */
 const Ami = (() => {
   const nb = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : 0, mot = v => typeof v === 'string' && /^\w{1,40}$/.test(v) ? v : '', paie = (g, n) => g.ess >= n && (g.ess -= n, true), la = t => Ville.niv(t);
-  const VEUT = ['dormir'];   /* pour le reste, il fait ce qu'il veut (2.2) */
+  const VEUT = ['dormir', 'treve', 'alliance'];   /* pour le reste, il fait ce qu'il veut (2.2) */
 
   /* chaque geste rend un petit objet s'il est fait, rien s'il est refusé. Dans la demande : v, quoi ; k, à qui ; c, combien (n est le numéro de la partie envoyée) */
   const FAIT = {
@@ -50,7 +50,7 @@ const Ami = (() => {
       const q = Ville.monde(b, p); if (Math.hypot(q.wx - g.x, q.wz - g.z) > 6) return null; if (g.tient) Camp.quitte(g); Camp.r(g).pl = q; g.tient = { k: q.k, s: q.s, a: q.a, y: q.y || 0, x: q.wx, z: q.wz, ax: q.wax, az: q.waz, t: b.t }; return {};
     },
     /* parler à quelqu'un : il s'arrête un instant, et s'en souvient une fois par jour */
-    cause(g, m) { const h = Camp.de(mot(m.v)); if (!h || !h.vivant || h.lieu !== 'surface' || h.dort || dist(h, g) > 5) return null; const R = Camp.r(h); R.stop = Math.max(R.stop || 0, 5); if (!h.tient) h.a = angle(g.x - h.x, g.z - h.z); if (R.amiJ !== S.jour) { R.amiJ = S.jour; Camp.lie(g, h, .02); } return {}; },
+    cause(g, m) { const h = Camp.de(mot(m.v)); if (!h || !h.vivant || h.lieu !== 'surface' || h.dort || dist(h, g) > 5) return null; if (h.clan && h.clan === Clans.chefDe(g)) Union.contact(h); const R = Camp.r(h); R.stop = Math.max(R.stop || 0, 5); if (!h.tient) h.a = angle(g.x - h.x, g.z - h.z); if (R.amiJ !== S.jour) { R.amiJ = S.jour; Camp.lie(g, h, .02); } return {}; },
     /* donner : à quelqu'un du camp, ou à Elias */
     offre(g, m) {
       const k = mot(m.k), quoi = m.v; if (k === 'elias') { const j = S.j; if (M.ail || dist(j, g) > 6) return null; if (quoi === 'pot') { if (!(g.ong > 0) || j.onguents >= SOIN.maxOnguents) return null; g.ong--; } else if (quoi === 'onguent') { if (S.lieu !== 'surface' || j.onguents >= SOIN.maxOnguents || !paie(g, PRIX.onguent)) return null; } else if (quoi === 'repas') { if (S.lieu !== 'surface' || !j.faim || !paie(g, PRIX.repas)) return null; j.faim = 0; Sim.derive(); Camp.note('nourrit', g.k, 'elias'); return {}; } else return null; j.onguents++; Camp.note('tend', g.k); dit('tend', { k: g.k }); return {}; }
@@ -62,8 +62,9 @@ const Ami = (() => {
     /* ---------- l'âge des clans : les mêmes scènes que pour Elias, tenues chez l'hôte (clans.js) ---------- */
     scene(g, m) { return Clans.sceneA(g, mot(m.v), mot(m.k), mot(m.x)); }, dit(g, m) { return Clans.choixA(g, nb(m.c, 0, 30) | 0); }, finScene(g) { Clans.fermeA(g); return {}; },
     clan(g, m) { return Clans.regleA(g, mot(m.k), mot(m.v)); }, marche(g, m) { return Clans.marche(g, m.v === 'elias'); },
+    accepte(g) { const c = Clans.chefDe(g); return c && Union.accepteJ(c) ? {} : null; },   /* le pacte qu'Elias lui propose */
     /* proposer ce qui se fait forcément à deux : dormir. Elias décide, et seulement s'il est au camp */
-    veut(g, m) { if (!VEUT.includes(m.v) || M.ail) return null; Duo.H.veut = { q: m.v, t: S.joue, h: Date.now() }; dit('veut', { k: g.k, q: m.v }); return {}; },
+    veut(g, m) { if (!VEUT.includes(m.v) || M.ail || PACTES[m.v] && !Union.proposeJ(Clans.chefDe(g), m.v)) return null; Duo.H.veut = { q: m.v, t: S.joue, h: Date.now() }; dit('veut', { k: g.k, q: m.v }); return {}; },
   };
   /* au fond, on ne peut que se passer un onguent */
   const EN_BAS = new Set(['offre', 'main', 'invite', 'finScene']);

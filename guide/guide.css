@@ -90,7 +90,7 @@ table { width: 100%; border-collapse: collapse } th { text-align: left; font-wei
 .cinq { grid-template-columns: repeat(6, 1fr) } .cinq .bete { grid-column: span 2 } .cinq .bete:nth-child(-n+2) { grid-column: span 3 } .cinq .bete:nth-child(-n+2) img { aspect-ratio: 16 / 9 }
 .peuples { margin-top: 56px; max-width: 760px } .peuples caption { text-align: left; font: 400 27px/1.2 var(--r); padding-bottom: 14px } .peuples td { font: 400 25px/1 var(--r); font-variant-numeric: lining-nums tabular-nums } .peuples tbody th { font-size: 24px }
 .fin { position: relative } .fin img { width: 100%; height: 100vh; min-height: 520px; object-fit: cover; -webkit-mask-image: linear-gradient(transparent, #000 20%); mask-image: linear-gradient(transparent, #000 20%) } .fin .mot { position: absolute; left: var(--m); bottom: clamp(30px, 8vh, 90px); padding: 24px 28px 26px; background: rgba(6, 16, 24, .74); color: #f0f7f9; border-radius: 6px } .fin p { font: 400 clamp(30px, 3.2vw, 46px)/1.1 var(--r); margin-bottom: 18px }
-footer { background: var(--roche); color: var(--doux); padding: 34px var(--g) 40px var(--m); font-size: 15px; display: grid; gap: 4px }
+.dedans .jeu { display: none } footer { background: var(--roche); color: var(--doux); padding: 34px var(--g) 40px var(--m); font-size: 15px; display: grid; gap: 4px }
 
 /* ---------- le fil, à gauche : où l'on en est de la descente ---------- */
 .fil { display: none }

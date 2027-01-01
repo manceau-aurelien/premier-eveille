@@ -39,5 +39,10 @@
   }
   $('partieChoix').addEventListener('change', e => choix(+e.target.value)); $('reste').addEventListener('change', e => B.classList.toggle('estompe', e.target.checked)); $('partieLire').addEventListener('click', () => { $('partieFichier').value = ''; $('partieFichier').click(); });
   $('partieFichier').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; let s = null; try { if (f.size < 3e6) { const d = JSON.parse(await f.text()); s = bon(d && d.jeu === 'premier-eveille' ? d.partie : null); } } catch (x) { /* pas une partie */ } if (!s) { $('partieAide').textContent = 'Ce fichier n’est pas une partie de Premier Éveillé.'; return; } const n = P.findIndex(p => p[0] === 'Fichier'); if (n >= 0) P.splice(n, 1); P.push(['Fichier', s]); choix(P.length - 1); });
+  /* ouvert depuis le jeu (jeu.js, « guide ») : Échap et les liens vers le jeu le referment ; rouvert, il relit la partie */
+  if (window.name === 'guide-du-jeu' && parent !== window) {
+    B.classList.add('dedans'); const dis = o => parent.postMessage(o, '*'); addEventListener('keydown', e => { if (!e.repeat && !/^(INPUT|SELECT)$/.test(e.target.tagName)) dis({ guide: 'touche', code: e.code }); }); document.addEventListener('click', e => { const a = e.target.closest('a[href$="../index.html"]'); if (a) { e.preventDefault(); dis({ guide: 'ferme' }); } });
+    addEventListener('message', e => { if (e.source !== parent || !e.data || e.data.guide !== 'relis') return; const f = P.filter(p => p[0] === 'Fichier'); P.length = 0; const n = trouve(); P.push(...f); if (P.length) choix(n); });
+  }
   suit(); const n0 = trouve(); if (P.length) choix(n0); window.GUIDE = { FAIT, essaie, franchir, get partie() { return partie; } };
 })();

@@ -5,7 +5,7 @@ const Touches = (() => {
     'Marcher': [['haut', 'Vers le haut', 'KeyW', 'Z'], ['bas', 'Vers le bas', 'KeyS', 'S'], ['gauche', 'Vers la gauche', 'KeyA', 'Q'], ['droite', 'Vers la droite', 'KeyD', 'D'], ['marche', 'Aller vers le pointeur (maintenir)', 'KeyR', 'R'], ['doux', 'À pas feutrés, sans bruit (maintenir)', 'ShiftLeft', 'Maj']],
     'Se battre': [['att', 'Frapper vers le pointeur (maintenir)', 'Mouse0', 'Clic gauche'], ['esq', 'Esquiver', 'Space', 'Espace'], ['jet', 'Lancer une pierre ou un couteau', 'KeyQ', 'A'], ['comp', 'Compétence unique (le pouvoir)', 'Mouse2', 'Clic droit'], ['soin', 'Se soigner (onguent, puis potion)', 'KeyF', 'F'], ['arme', 'Arme suivante', 'KeyC', 'C'], ['lame', 'Changer ce qu’on lance', 'KeyG', 'G']],
     'Commander ses compagnons': [['acheve', 'Achève (visez une bête pour la désigner)', 'KeyX', 'X'], ['couvre', 'Couvre-moi', 'KeyV', 'V'], ['recule', 'Recule', 'KeyB', 'B']],
-    'Le reste': [['act', 'Toucher, ramasser, parler', 'KeyE', 'E'], ['etat', 'Voir son état et la carte (maintenir)', 'Tab', 'Tab']],
+    'Le reste': [['act', 'Toucher, ramasser, parler', 'KeyE', 'E'], ['etat', 'Voir son état et la carte (maintenir)', 'Tab', 'Tab'], ['guide', 'Lire le guide', 'KeyH', 'H']],
   };
   const D = {}, NOMS = {}; for (const l of Object.values(G)) for (const [a, n, c, t] of l) { D[a] = [c, t]; NOMS[a] = n; } let P = {}, clavier = null;
   const code = a => (P[a] || D[a])[0], nom = a => { if (P[a]) return P[a][1]; const [c, t] = D[a], k = clavier && /^Key/.test(c) && clavier.get(c); return k && k.length === 1 ? k.toUpperCase() : t; }, action = c => { for (const a in D) if (code(a) === c) return a; return null; };
