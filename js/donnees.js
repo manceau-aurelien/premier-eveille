@@ -102,11 +102,11 @@ const CLASSES3 = ['gardien', 'archer', 'lancier', 'bourreau', 'veilleur'];
 
 /* compétences uniques du niveau 1, proposées d'après la répartition des quatre statistiques */
 const POUVOIRS = {
-  fulgurance: { n: 'Fulgurance Perceptive', p: { a: 1, d: .35 }, cout: 0, dit: 'Votre perception s’accélère. Le monde s’englue ; vous, à peine.', use: 'Maintenez {comp} : le temps ralentit tant qu’il reste du Mana.' },
+  fulgurance: { n: 'Fulgurance Perceptive', p: { a: 1, d: .35 }, cout: 0, dit: 'Votre perception s’accélère. Autour de vous, l’air s’englue ; vous, à peine.', use: 'Maintenez {comp} : le temps ralentit autour de vous, à 4 mètres, puis un de plus par niveau.' },
   foulee: { n: 'Foulée Chirurgicale', p: { a: .75, d: .75 }, cout: 28, dit: 'Vous passez dans l’angle mort de la cible, et votre lame trouve seule le point vital.', use: '{comp} en visant un monstre, jusqu’à 8 mètres.' },
   oeil: { n: 'Œil des Brumes', p: { d: 1.12 }, cout: 24, dit: 'Un tir silencieux que ni l’ombre ni l’armure n’arrêtent.', use: '{comp} vers une cible, même derrière une carapace.' },
   breche: { n: 'Onde de Brèche', p: { f: 1.12 }, cout: 34, dit: 'Votre coup ouvre la roche devant vous et couche tout ce qui s’y tient.', use: '{comp} : onde de 7 mètres qui étourdit.' },
-  ecorce: { n: 'Écorce d’Obsidienne', p: { r: 1.15 }, cout: 40, dit: 'Votre peau se change en pierre noire et rend les coups qu’elle reçoit.', use: '{comp} : 5 secondes sans douleur ; chaque morsure se paie.' },
+  ecorce: { n: 'Écorce d’Obsidienne', p: { r: 1.15 }, cout: 40, dit: 'Votre peau se change en pierre noire et rend les coups qu’elle reçoit.', use: '{comp} : de 5 à 7 secondes sans douleur ; chaque morsure se paie. Puis la pierre refroidit.' },
   rempart: { n: 'Charge du Rempart', p: { f: .72, r: .72 }, cout: 32, dit: 'Vous traversez la meute, épaule en avant.', use: '{comp} : charge qui renverse tout sur son passage.' },
 };
 /* les dix du premier cycle (roman, jours 10 à 12). Chacun décide pour lui-même : voir js/vies.js.

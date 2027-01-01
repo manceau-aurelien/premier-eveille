@@ -212,6 +212,7 @@ const Clans = (() => {
   }
   /* m : le duel d'Elias, ou celui de l'ami (M.rivalA), qui se joue ici contre sa place ; lui seul sait s'il a esquivé (duo.js, touche) */
   function rival(dt, m = M.rival) {
+    dt *= Sim.temps(m.x, m.z, 'gens');
     const am = m.ami ? lui_() : null, j = am || S.j, g = de(m.qui), L = M.L, la = () => m.ami ? M.rivalA === m : M.rival === m, att = am ? am.gt > .27 : j.att && !j.att.fait, allonge = am ? Camp.arme(am).por : Sim.armeDe().por, esq = () => am ? am.esq > 0 : j.iv > 0; if (!g || S.lieu !== 'surface' || (m.ami ? !am || am.lieu !== 'surface' || am.terre > 0 : M.fin)) { if (m.ami) { M.rivalA = null; if (g) fin(g, 3); } else M.rival = null; return; } const d = dist(m, j), dir = angle(j.x - m.x, j.z - m.z); m.cdE -= dt; if (m.sonne > 0) { m.sonne -= dt; } if (m.px || m.pz) { L.bouge(m, m.px * dt * 5, m.pz * dt * 5, RAYON); m.px *= Math.exp(-dt * 7); m.pz *= Math.exp(-dt * 7); }
     const av = (a, v) => { m.v = L.bouge(m, Math.sin(a) * v * dt, Math.cos(a) * v * dt, RAYON) / Math.max(dt, .001); }; m.v = 0; g.garde = 1; if (d > 20) return finDuel(false, 1, m);
     if (m.esq > 0) { m.esq -= dt; av(m.ed, 11); g.esq = Math.max(.01, m.esq); }
@@ -295,7 +296,7 @@ const Clans = (() => {
   const laisse = g => { const c = chefDe(g); if (c) { const o = cl(c); g.clan = ''; if (!succession(c) && cl(c)) delete C().L[c]; else delete o.el; } };
   function marcheE(oui) { const a = lui_(); if (!on()) return false; if (oui) { const c = a && chefDe(a); if (!c || moiE() === c) return false; if (moiE() === 'elias' && membres('elias').length) for (const h of membres('elias')) if (gout(h, c) > libreG(h) - .15) rejoint(h, c); else rejoint(h, ''); S.j.clan = c; dit('monclan', { c }); return true; } S.j.clan = ''; dit('monclan', { c: '' }); return true; }
   /* ce que l'invité doit en savoir */
-  const bref = () => { const c = C(); if (!c) return 0; const { ne, L, portes, edit, ec, ef, cons, tenu, hist, el, parole, age, pac, pro, cred, mem } = c; return { ra: Union.pourLui(), pac, pro, cred, mem, ne, L, portes, edit, ec, ef, cons, tenu, hist, el, parole, age, du: 0, gj: 0 }; };
+  const bref = () => { const c = C(); if (!c) return 0; const { ne, L, portes, edit, ec, ef, cons, tenu, hist, el, parole, age, pac, pro, cred, mem, raid } = c; return { ra: Union.pourLui(), raid, pac, pro, cred, mem, ne, L, portes, edit, ec, ef, cons, tenu, hist, el, parole, age, du: 0, gj: 0 }; };
   function lu(o) { if (!o) { delete S.clans; return; } S.clans = o; sain(); }
   const CHAMPS = new Set(['k', 'q', 'a', 'c', 's', 'la', 'e', 'm', 'n', 'toit', 'arret', 'i']), occupation = g => { const o = r(g).oc; if (!o || !OC.has(o.k) || g.etat !== 'fait') return null; const q = {}; for (const k in o) if (CHAMPS.has(k) && (typeof o[k] === 'number' || typeof o[k] === 'string')) q[k] = o[k]; if (typeof o.t === 'string') q.t = o.t; return q; };
   /* la scène que l'hôte lui montre, contrôlée avant de s'afficher */

@@ -106,7 +106,7 @@ const Os = (() => {
   function pas(m, a, v, dt) { m.v = L.bouge(m, Math.sin(a) * v * dt, Math.cos(a) * v * dt, MONSTRES[m.t].r * .8) / Math.max(dt, .001); return m.v; }
   const voit = (m, c, d, R) => d < R && L.libre(m.x, m.z, c.x, c.z, .02, L.mur);
   /* la cible : le plus proche, mais une Raie attire les coups sur elle */
-  const appel = p => p === S.j ? (Sim.panoplie('raie') ? .62 : 1) : (p.attr || 1) * (Camp.pan(p) === 'raie' ? .55 : 1.05);
+  const appel = p => p === S.j ? (Sim.panoplie('raie') ? .62 : 1) : (Raid.attrait(p) || p.attr || 1) * (Camp.pan(p) === 'raie' ? .55 : 1.05);
   function cible(m) { let c = null, b = 1e9; for (const p of gens()) { if (p === S.j && M.fantome) continue; const d = dist(m, p) * appel(p); if (d < b) { b = d; c = p; } } return c ? [c, dist(m, c)] : [null, 99]; }
   /* deux mêlées à la fois sur la même personne, trois quand ils sont nombreux : les autres tournent et attendent */
   const jetons = c => { let n = 0; for (const s of S.mo) if (s.e === 3 && s.et === 'arme' && s.vers === c && s.t !== 'archer' && s.t !== 'veilleur') n++; return n; };
@@ -160,8 +160,8 @@ const Os = (() => {
   };
   function tire(m, a, q, v, o = {}) { F.push({ k: 'fleche', x: m.x + Math.sin(a) * .5, z: m.z + Math.cos(a) * .5, a, v, t: 1.2, q, m, ...o }); dit('fleche', { x: m.x, z: m.z, a, m: m.id }); }
   /* flèches et feux follets : un mur, un pilier ou un bouclier levé les arrêtent */
-  function vole(dt) {
-    for (const f of F) { f.t -= dt; if (f.k === 'follet' && f.c && f.c.pv > 0) f.a += borne(ecart(angle(f.c.x - f.x, f.c.z - f.z), f.a), -1.5 * dt, 1.5 * dt); const n = Math.ceil(f.v * dt / .2); for (let i = 0; i < n && f.t > 0; i++) { f.x += Math.sin(f.a) * f.v * dt / n; f.z += Math.cos(f.a) * f.v * dt / n; if (L.d(f.x, f.z) < .06) { f.t = 0; dit('impact3', { x: f.x, z: f.z, k: f.k }); break; } for (const p of gens()) if (Math.hypot(p.x - f.x, p.z - f.z) < (f.k === 'follet' ? .62 : .46) && !(f.dej && f.dej.has(p))) { const iv = p === S.j && p.iv > 0; if (Sim.mord(f.m, p, f.q * alea(.92, 1.08), { k: f.k === 'follet' ? 'feu' : 'fleche', er: .25, saigne: f.k === 'fleche' ? 3 : 0 }) || !iv) f.t = 0; else (f.dej = f.dej || new Set()).add(p); break; } } }
+  function vole(dt0) {
+    for (const f of F) { const dt = dt0 * Sim.temps(f.x, f.z); f.t -= dt; if (f.k === 'follet' && f.c && f.c.pv > 0) f.a += borne(ecart(angle(f.c.x - f.x, f.c.z - f.z), f.a), -1.5 * dt, 1.5 * dt); const n = Math.ceil(f.v * dt / .2); for (let i = 0; i < n && f.t > 0; i++) { f.x += Math.sin(f.a) * f.v * dt / n; f.z += Math.cos(f.a) * f.v * dt / n; if (L.d(f.x, f.z) < .06) { f.t = 0; dit('impact3', { x: f.x, z: f.z, k: f.k }); break; } for (const p of gens()) if (Math.hypot(p.x - f.x, p.z - f.z) < (f.k === 'follet' ? .62 : .46) && !(f.dej && f.dej.has(p))) { const iv = p === S.j && p.iv > 0; if (Sim.mord(f.m, p, f.q * alea(.92, 1.08), { k: f.k === 'follet' ? 'feu' : 'fleche', er: .25, saigne: f.k === 'fleche' ? 3 : 0 }) || !iv) f.t = 0; else (f.dej = f.dej || new Set()).add(p); break; } } }
     for (let i = F.length - 1; i >= 0; i--) if (F[i].t <= 0) F.splice(i, 1);
   }
 
@@ -173,7 +173,11 @@ const Os = (() => {
     if (m.et === 'calme') { m.v = 0; if (Math.hypot(m.hx - m.x, m.hz - m.z) > 1) { chemine(m, m.hx, m.hz, D.v, dt); Sim.tourne(m, angle(m.hx - m.x, m.hz - m.z), dt, 3); } else Sim.tourne(m, 0, dt, 1.5); if (c0 && dist(c0, m) < 24) { m.et = 'guet'; m.tm = B.vu ? 1.1 : 3.4; m.ph = phase(m); dit('boss', { x: m.x, z: m.z, premier: !B.vu }); B.vu = 1; } return; }
     if (!c0) { m.vide = (m.vide || 0) + dt; m.v = 0; if (m.vide > 3) { m.et = 'calme'; m.vide = 0; dit('bossSeul'); } return; } m.vide = 0; const c = c0, d = dist(c, m), dir = angle(c.x - m.x, c.z - m.z), ph = phase(m); if (m.et === 'guet') { m.v = 0; Sim.tourne(m, dir, dt, 2.4); if (m.tm <= 0) { m.et = 'approche'; m.tm = .4; } return; }
     /* il change d'arme : un temps mort, et tout le monde le voit */ if (m.ph !== ph && m.et !== 'charge') { m.ph = ph; m.et = 'mue'; m.tm = 2.6; m.nc = 0; m.v = 0; for (let i = Z.length - 1; i >= 0; i--) if (Z[i].m === m.id && Z[i].t < Z[i].d) Z.splice(i, 1); dit('mue', { x: m.x, z: m.z, ph }); return; } if (m.et === 'mue') { m.v = 0; Sim.tourne(m, dir, dt, 1.6); if (m.tm <= 0) { m.et = 'approche'; m.tm = .3; } return; }
-    if (m.et === 'recup') { m.v = 0; if (m.tm <= 0) { m.et = 'approche'; m.tm = .35 + rnd() * .5; } return; } [epee, arc, lance, hache][ph - 1](m, D, c, d, dir, dt);
+    if (m.et === 'recup') { m.v = 0; if (m.tm <= 0) { m.et = 'approche'; m.tm = .35 + rnd() * .5; } return; }
+    /* encerclé (2.6) : quand ils sont quatre ou plus contre lui, sans compter celui qu'il regarde, il balaie tout autour. Avec trois compagnons, cela n'arrive donc jamais */
+    if (m.et === 'balai') { m.v = 0; m.zq.x = m.x; m.zq.z = m.z; if (m.tm > 0) return; m.zq.t = m.zq.d; const n = frappe(m, m.zq, D.q * .8, { pousse: 1.8, k: 'lame' }); dit('coup3', { m: m.id, mt: 'boss', k: 'taille', x: m.x, z: m.z, a: m.a, n }); dit('ecrase', { x: m.x, z: m.z, r: 4 }); m.et = 'recup'; m.tm = 1.3; m.bal = 8; return; }
+    m.bal = (m.bal ?? 4) - dt; if (m.et === 'approche' && m.bal < 0 && dedans.filter(p => p !== c && dist(p, m) < 4.2).length > 3) { armeB(m, c, 1, 'cercle', { r: 4.4 }, 'taille'); m.et = 'balai'; return; }
+    [epee, arc, lance, hache][ph - 1](m, D, c, d, dir, dt);
   }
   const armeB = (m, c, t, f, o, k) => { m.et = 'arme'; m.tm = t; m.vers = c; m.v = 0; m.geste = k; m.zq = annonce(m, f, t, o); dit('arme3', { m: m.id, mt: 'boss', k, x: m.x, z: m.z }); };
   const avance = (m, c, d, dir, R, v, dt) => { Sim.tourne(m, dir, dt, 2.7); if (d > R) chemine(m, c.x, c.z, v, dt); else m.v = 0; };
@@ -210,7 +214,7 @@ const Os = (() => {
 
   /* ---------- un instant ---------- */
   function pas_(dt) {
-    if (!ici()) { if ((Z.length || F.length) && !Duo.suivi('etage3')) Z.length = F.length = 0; return; } if (V.retour && !M.ail) { V.retour = 0; Sim.va('etage3', ENTREE.x, ENTREE.z, Math.PI); } for (let i = Z.length - 1; i >= 0; i--) { const q = Z[i]; q.t += dt; if (q.chute && q.t >= q.d) { frappe({ id: q.m, t: 'boss', x: q.x, z: q.z, pv: 1 }, q, MONSTRES.boss.q * .7, { k: 'fleche' }); dit('impact3', { x: q.x, z: q.z, k: 'pluie' }); Z.splice(i, 1); continue; } if (q.onde && q.t > q.d) { frappe({ id: q.m, t: 'boss', x: q.x, z: q.z, pv: 1 }, q, MONSTRES.boss.q * .8, { k: 'onde' }); if (q.t > q.d + q.ex) { Z.splice(i, 1); continue; } } else if (q.t > q.d + .12 && !q.onde) Z.splice(i, 1); else if (!q.onde && !q.chute && !S.mo.some(m => m.id === q.m)) Z.splice(i, 1); } vole(dt);
+    if (!ici()) { if ((Z.length || F.length) && !Duo.suivi('etage3')) Z.length = F.length = 0; return; } if (V.retour && !M.ail) { V.retour = 0; Sim.va('etage3', ENTREE.x, ENTREE.z, Math.PI); } for (let i = Z.length - 1; i >= 0; i--) { const q = Z[i], qui = q.chute ? null : S.mo.find(m => m.id === q.m); q.t += dt * (qui ? Sim.tempsM(qui) : Sim.temps(q.x, q.z)); if (q.chute && q.t >= q.d) { frappe({ id: q.m, t: 'boss', x: q.x, z: q.z, pv: 1, zone: 1 }, q, MONSTRES.boss.q * .7, { k: 'fleche' }); dit('impact3', { x: q.x, z: q.z, k: 'pluie' }); Z.splice(i, 1); continue; } if (q.onde && q.t > q.d) { frappe({ id: q.m, t: 'boss', x: q.x, z: q.z, pv: 1, zone: 1 }, q, MONSTRES.boss.q * .8, { k: 'onde' }); if (q.t > q.d + q.ex) { Z.splice(i, 1); continue; } } else if (q.t > q.d + .12 && !q.onde) Z.splice(i, 1); else if (!q.onde && !q.chute && !S.mo.some(m => m.id === q.m)) Z.splice(i, 1); } vole(dt);
     for (let i = T3.length - 1; i >= 0; i--) if (S.joue - T3[i].t0 > 40) T3.splice(i, 1); if (!M.ail) mots(dt); const j = S.j; if (!V.porte && !ouverte() && Math.hypot(j.x - PORTE.x, j.z - PORTE.z) < 4.5) { V.porte = 1; dit('close', { n: S.os.fe.filter(Boolean).length }); } if (V.porte && Math.hypot(j.x - PORTE.x, j.z - PORTE.z) > 12) V.porte = 0;
   }
   /* ceux qui descendent avec lui : un mot en arrivant, un mot devant le Dernier (g.v3 : 1 dit en arrivant, 2 dit devant lui) */

@@ -124,8 +124,9 @@ const Vivre = (() => {
     // au loin, on se bat : on l'entend
     if ((bruit -= dt) <= 0) { bruit = 12 + hasard() * 10; const L = S.gens.filter(g => g.vivant && g.lieu === S.lieu && r(g).cible && !(g.terre > 0) && g.grp !== 'elias' && dist(g, j) > (e2 ? 19 : 15) && dist(g, j) < 62 && (e2 || !M.L.libre(g.x, g.z, j.x, j.z, .05, M.L.mur))).sort((a, b) => dist(a, j) - dist(b, j)); if (L[0]) dit('rumeur', { k: L[0].k, x: L[0].x, z: L[0].z, n: L[0].grp ? Camp.membres(L[0].grp).length : 1 }); }
   }
+  let nbT;
   /* un compagnon de route parle à Elias, quand rien ne menace */
-  function compagnon(g) { const R = r(g), D = dits(); if (R.ct > 0 || R.motT > 0 || R.cible || M.actifs || causant(g.k) || dist(g, S.j) > 6) return; R.ct = 38 + hasard() * 40; const cle = 'c' + g.k + ((S.h * 3) | 0), m = !D['h' + g.k] || S.jour - D['h' + g.k] > 1 ? un(ECHOS[g.k].halte) : mot(g); if (D[cle] === S.jour) return; D[cle] = S.jour; D['h' + g.k] = S.jour; if (m) { Camp.parle(g, m); R.reg = S.j; R.regT = 2.6; } }
+  function compagnon(g) { const R = r(g), D = dits(); if (R.ct > 0 || R.motT > 0 || R.cible || M.actifs || causant(g.k) || dist(g, S.j) > 6) return; if (Camp.suite(g.avec || '').length > 3 && (S.joue - (nbT ?? -99) < 9 || S.gens.some(h => h !== g && h.grp === 'elias' && r(h).motT > 0))) return; nbT = S.joue;   /* en raid, un seul parle à la fois */ R.ct = 38 + hasard() * 40; const cle = 'c' + g.k + ((S.h * 3) | 0), m = !D['h' + g.k] || S.jour - D['h' + g.k] > 1 ? un(ECHOS[g.k].halte) : mot(g); if (D[cle] === S.jour) return; D[cle] = S.jour; D['h' + g.k] = S.jour; if (m) { Camp.parle(g, m); R.reg = S.j; R.regT = 2.6; } }
   /* Elias saigne, et quelqu'un le voit : on lui tend un onguent. Vrai si g s'en occupe */
   function secourt(g, dt, pres) {
     const R = r(g), j = S.j; if (!pres || Camp.absent || M.fin || M.terre || R.apres > S.joue || R.tend === S.jour || g.ong < 1 || j.pv <= 0 || j.pv > j.st.pvm * .36 || g.conf < .3 || car(g).don < .12 || dist(g, j) > 13 || R.cible && dist(g, j) > 5) return false; if (S.gens.some(h => h !== g && h.vivant && r(h).tendE && S.joue - r(h).tendE < 25)) return false;
