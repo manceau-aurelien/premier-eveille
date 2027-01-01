@@ -4,7 +4,7 @@
    Les mêmes règles pour Elias, pour son ami et pour les vingt. p est S.j ou quelqu'un de S.gens :
    p.rq, p.rf : bonus du repas (en %) et jour où il finit ; p.lq, p.lf : les mêmes pour le lit ; p.repu : dernier matin sans faim ; p.rat = { soupe, complet, festin } : le sac. S.garde = { auberge: {…}, lance: {…} } : les réserves. */
 const Forme = (() => {
-  const SORTES = ['soupe', 'complet', 'festin'], GESTE = 3, SAC = [0, 4, 7, 10], PLACE = { auberge: [0, 12, 24, 40], halle: [0, 18, 36, 60] };
+  const SORTES = ['ecuelle', 'soupe', 'complet', 'festin'], GESTE = 3, SAC = [0, 4, 7, 10], PLACE = { auberge: [0, 12, 24, 40], halle: [0, 18, 36, 60] };
   const repas = p => p.rf > S.jour ? p.rq || 0 : 0, lit = p => p.lf > S.jour ? p.lq || 0 : 0, kr = p => 1 + repas(p) / 100, kl = p => 1 + lit(p) / 100, reste = f => Math.max(0, (f || 0) - S.jour);
   const moiP = p => p === S.j, soin = (p, k) => PLATS[k].pv * NIVEAU.bonus ** (p.niv || 0), clanDe = p => p.clan || '', derive = p => { if (moiP(p)) Sim.derive(); };
   /* ---------- manger ---------- */
@@ -16,12 +16,14 @@ const Forme = (() => {
   function repose(p, t, n) { const [q, d] = qualite(t, n); if (q && q >= lit(p)) { const av = lit(p); p.lq = q; p.lf = S.jour + d; if (moiP(p)) Sim.derive(); return q > av; } return false; }
   /* ---------- le sac ---------- */
   const sac = p => { const r = p.rat && typeof p.rat === 'object' ? p.rat : p.rat = {}; for (const k of SORTES) r[k] = Math.max(0, Math.min(99, r[k] | 0)); return r; }, nb = p => { const r = sac(p); return SORTES.reduce((a, k) => a + r[k], 0); };
-  const cuisine = p => Math.max(Ville.niv('auberge'), clanDe(p) ? Ville.niv('halle_' + clanDe(p)) : 0), place = p => SAC[cuisine(p)] || 0;
+  const cuisine = p => Math.max(Ville.niv('auberge'), clanDe(p) ? Ville.niv('halle_' + clanDe(p)) : 0), place = p => (SAC[cuisine(p)] || 0) + (p.dos ? DOS.repas : 0);
+  /* combien on peut en porter : c est le nom du compte (pierres, onguents, potions, superieures) */
+  const POCHES = { pierres: 12, onguents: SOIN.maxOnguents, potions: SOIN.maxPotions, superieures: 2 }, max = (p, c) => POCHES[c] + (p.dos ? DOS[c] : 0);
   /* lequel sortir du sac ? Le meilleur ; mais si l'on est déjà dans sa meilleure forme, le plus simple, pour se refaire */
   function choisit(p) { const r = sac(p), L = SORTES.filter(k => r[k]); if (!L.length) return ''; const m = L[L.length - 1]; return !p.faim && repas(p) >= PLATS[m].bon ? L[0] : m; }
-  const utile = (p, pvm) => p.faim || p.pv < pvm - .5 || (k => k && PLATS[k].bon > repas(p))(choisit(p));
+  const utile = (p, pvm, k = choisit(p)) => p.faim || p.pv < pvm - .5 || !!k && PLATS[k].bon > repas(p);
   /* Elias, ou l'invité chez lui : trois secondes sans marcher. Les coups reçus n'arrêtent rien */
-  function commence() { const j = S.j, k = choisit(j); if (j.rep) return false; if (!k) { dit('sacVide', { n: place(j) }); return false; } if (!utile(j, j.st.pvm)) { dit('pasFaim'); return false; } if (M.terre || M.fin) return false; j.but = null; j.att = null; j.rep = { k, t: 0 }; dit('mord', { k }); return true; }
+  function commence(v) { const j = S.j, k = v && sac(j)[v] ? v : choisit(j); if (j.rep) return false; if (!k) { dit('sacVide', { n: place(j) }); return false; } if (!utile(j, j.st.pvm, k)) { dit('pasFaim'); return false; } if (M.terre || M.fin) return false; j.but = null; j.att = null; j.rep = { k, t: 0 }; dit('mord', { k }); return true; }
   function pas(dt, bouge) { const j = S.j, r = j.rep; if (!r) return; if (bouge || M.terre || M.fin || !sac(j)[r.k]) { j.rep = null; dit('mordN'); return; } r.t += dt; if (r.t < GESTE) return; j.rep = null; croque(j, r.k); dit('ration', { k: r.k }); if (Duo.invite) Duo.agit.fait('ration', { v: 'mange_' + r.k }); else partage(j); }
   const avance = () => S.j.rep ? Math.min(1, S.j.rep.t / GESTE) : 0;
   function croque(p, k) { const r = sac(p); if (!r[k]) return false; r[k]--; if (moiP(p)) p.hot = (p.hot || 0) + soin(p, k); else p.pv = Math.min(Camp.stat(p).pvm, p.pv + soin(p, k)); nourrit(p, k); return true; }
@@ -49,5 +51,5 @@ const Forme = (() => {
   /* une partie enregistrée, ou ce que l'hôte en dit */
   function net(p) { for (const k of ['rq', 'rf', 'lq', 'lf', 'repu']) if (!Number.isFinite(p[k])) p[k] = 0; p.rq = borne(p.rq, 0, 40); p.lq = borne(p.lq, 0, 40); sac(p); p.rep = null; if (p.festin >= S.jour && !p.rq) { p.rq = PLATS.complet.bon; p.rf = p.festin + 1; } delete p.festin; if (p.repos === S.jour && !p.lq) { p.lq = 10; p.lf = S.jour + 1; } delete p.repos; }
   function reprend() { net(S.j); for (const g of S.gens) { net(g); delete g.rep; } garde('auberge'); for (const c in S.garde) if (c !== 'auberge' && !CLANS[c]) delete S.garde[c]; }
-  return { SORTES, GESTE, LITS, repas, lit, kr, kl, reste, nourrit, qualite, repose, sac, nb, place, cuisine, choisit, utile, commence, pas, avance, croque, partage, grignote, garde, nbG, placeG, prix, prepare, prend, range, permis, matin, effet, effetLit, jours, net, reprend, soin };
+  return { SORTES, GESTE, LITS, repas, lit, kr, kl, reste, nourrit, qualite, repose, sac, nb, place, max, cuisine, choisit, utile, commence, pas, avance, croque, partage, grignote, garde, nbG, placeG, prix, prepare, prend, range, permis, matin, effet, effetLit, jours, net, reprend, soin };
 })();

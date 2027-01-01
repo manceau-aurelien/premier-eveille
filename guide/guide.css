@@ -46,7 +46,7 @@ figure img { width: 100% } figcaption { font-size: 15px; color: var(--doux); mar
 button, select { font: 400 16px/1.3 var(--d); color: inherit; background: none; border: 1px solid currentColor; border-radius: 5px; padding: 9px 17px; cursor: pointer } button:hover { background: var(--encre); color: var(--fond) } select { padding: 8px 10px; background: var(--fond) }
 
 /* ---------- le clavier et la souris ---------- */
-.commandes { display: flex; gap: clamp(28px, 5vw, 76px); align-items: center } .clavier { --k: 91px; --e: 6px } .clavier ul { display: flex; gap: var(--e); margin-bottom: var(--e) } .clavier .bas { padding-left: calc(3.25 * (var(--k) + var(--e))) }
+.commandes { display: flex; gap: clamp(28px, 5vw, 76px); align-items: center } .clavier { --k: 76px; --e: 5px } .clavier ul { display: flex; gap: var(--e); margin-bottom: var(--e) } .clavier .bas { padding-left: calc(3.25 * (var(--k) + var(--e))) }
 .t { flex: none; width: calc(var(--u) * var(--k) + (var(--u) - 1) * var(--e)); height: 72px; padding: 8px 8px 9px; border-radius: 7px; display: flex; flex-direction: column; justify-content: space-between } .t b { font: 700 17px/1 var(--d) } .t span { font: 400 13px/1.15 var(--d) }
 .t.marche, .legende .marche::before { background: #1d212b } .t.bat, .legende .bat::before { background: #7c2a25 } .t.ordre, .legende .ordre::before { background: #1f4a66 } .t.marche, .t.bat, .t.ordre { color: #f4f6f5 } .t.autre, .legende .autre::before { box-shadow: inset 0 0 0 1.5px var(--encre) } .t.rien { box-shadow: inset 0 0 0 1px rgba(22, 24, 31, .2) } .t.rien b { color: rgba(22, 24, 31, .42); font-weight: 400 }
 .souris { width: 214px; flex: none } .souris .corps { fill: none; stroke: var(--encre); stroke-width: 2 } .souris .g { fill: #7c2a25 } .souris .d { fill: #1d212b } .souris .m { fill: var(--brume); stroke: var(--encre); stroke-width: 2 } .souris text { font: 400 14.5px var(--d); fill: var(--encre) } .souris .l { fill: #f4f6f5 } .souris .e { font-weight: 700 }
@@ -100,7 +100,7 @@ table { width: 100%; border-collapse: collapse } th { text-align: left; font-wei
   .fil p { font: 400 20px/1.2 var(--r); margin: 16px 0 5px } .fil ul { border-left: 1px solid } .fil a { display: block; color: inherit; text-decoration: none; padding: 3px 0 3px 14px; margin-left: -1px; opacity: .86; border-left: 3px solid transparent } .fil a:hover { opacity: 1 } .fil .ici { opacity: 1; font-weight: 700; border-left-color: currentColor }
   .ouverture > img { object-position: 60% 60% }
 }
-@media (max-width: 1180px) { .commandes { flex-wrap: wrap } .clavier { --k: 72px } .quatre { grid-template-columns: 1fr 1fr } .gens { grid-template-columns: repeat(4, 1fr) } }
+@media (max-width: 1180px) { .commandes { flex-wrap: wrap } .clavier { --k: 64px } .quatre { grid-template-columns: 1fr 1fr } .gens { grid-template-columns: repeat(4, 1fr) } }
 @media (max-width: 860px) {
   body { font-size: 16.5px } .deux, .lieux, .corps, .ultimatum, .couleurs, .ordres, .betes { grid-template-columns: minmax(0, 1fr) } .cinq .bete, .cinq .bete:nth-child(-n+2) { grid-column: auto } .gens { grid-template-columns: repeat(3, 1fr) } .inverse figure { order: 2 }
   .minute > div { grid-template-columns: 1fr auto } .minute .t2, .minute dd:not(.q) { grid-column: 1 / 3; grid-row: 2 } .minute .q { white-space: normal; max-width: 11em }

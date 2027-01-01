@@ -59,7 +59,7 @@ const Vivre = (() => {
   function terrain(g, h) { const L = M.lieux.surface, x0 = (g.x + h.x) / 2, z0 = (g.z + h.z) / 2; for (let q = 0; q < 9; q += 1.2) for (let i = 0; i < 9; i++) { const a = i * .7, x = x0 + Math.sin(a) * q, z = z0 + Math.cos(a) * q; if (Math.hypot(x, z) > 6.5 && Math.hypot(x, z) < Carte.chantier(S.bat) - 2 && !chemin(x, z, 1, .6) && L.d(x, z) > 1.5) return [x, z]; } return null; }
   /* un instant d'occupation */
   function fait(g, dt, pres) {
-    const R = r(g), o = R.oc, s = g.st, soir = S.h > .93; if (!o || soir && o.k !== 'conseil') return finit(g, 1); const avec = o.avec ? de(o.avec) : null, va = (x, z, v, a) => { o.va += dt; const q = o.va > 42 ? 'non' : Camp.va(g, x, z, s.vit * v, dt, pres, a); if (q === 'non') finit(g); return q === true; };
+    const R = r(g), o = R.oc, s = g.st, soir = S.h > .93; if (!o || soir && o.k !== 'conseil' && !(o.k === 'guerre' && o.m === 'bat')) return finit(g, 1); const avec = o.avec ? de(o.avec) : null, va = (x, z, v, a) => { o.va += dt; const q = o.va > 42 ? 'non' : Camp.va(g, x, z, s.vit * v, dt, pres, a); if (q === 'non') finit(g); return q === true; };
     if (o.k === 'demenage') return Quartiers.fait(g, o, dt, pres, va); if (Clans.OC.has(o.k)) return Clans.fait(g, o, dt, pres, va);
     switch (o.k) {
       case 'coin': {
@@ -130,7 +130,7 @@ const Vivre = (() => {
   /* Elias saigne, et quelqu'un le voit : on lui tend un onguent. Vrai si g s'en occupe */
   function secourt(g, dt, pres) {
     const R = r(g), j = S.j; if (!pres || Camp.absent || M.fin || M.terre || R.apres > S.joue || R.tend === S.jour || g.ong < 1 || j.pv <= 0 || j.pv > j.st.pvm * .36 || g.conf < .3 || car(g).don < .12 || dist(g, j) > 13 || R.cible && dist(g, j) > 5) return false; if (S.gens.some(h => h !== g && h.vivant && r(h).tendE && S.joue - r(h).tendE < 25)) return false;
-    if (dist(g, j) > 1.5) { const v = Camp.va(g, j.x, j.z, g.st.vit * 1.15, dt, pres, 1.3); return v !== 'non'; } R.tend = S.jour; R.tendE = S.joue; g.ong--; Camp.parle(g, un(ECHOS[g.k].tiens), 3.5); g.ge = { k: 'tend', t: 0, d: 1.1 }; if (j.onguents < SOIN.maxOnguents) j.onguents++; else j.pv = Math.min(j.st.pvm, j.pv + SOIN.onguent); g.conf = +borne(g.conf + .04, 0, 1).toFixed(3); Camp.note('tend', g.k); dit('tend', { k: g.k }); return true;
+    if (dist(g, j) > 1.5) { const v = Camp.va(g, j.x, j.z, g.st.vit * 1.15, dt, pres, 1.3); return v !== 'non'; } R.tend = S.jour; R.tendE = S.joue; g.ong--; Camp.parle(g, un(ECHOS[g.k].tiens), 3.5); g.ge = { k: 'tend', t: 0, d: 1.1 }; if (j.onguents < Forme.max(j, 'onguents')) j.onguents++; else j.pv = Math.min(j.st.pvm, j.pv + SOIN.onguent); g.conf = +borne(g.conf + .04, 0, 1).toFixed(3); Camp.note('tend', g.k); dit('tend', { k: g.k }); return true;
   }
   /* souffler, assis, quand on est plusieurs et que rien ne menace */
   function halte(g, dt, pres, menace) {

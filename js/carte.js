@@ -91,6 +91,7 @@ const Carte = (() => {
     const A = new Float32Array(w * h), B = new Float32Array(w * h); for (let q = 0; q < w * h; q++) { o[q] = vu[q]; A[q] = vu[q] ? 1e9 : 0; B[q] = vu[q] ? 0 : 1e9; } L.murs(A, B); L.cases = Q; decore(L); return L;
   }
   const zone = z => z > Z1 ? 1 : z > Z2 ? 2 : 3;
+  const PRES = [[6.1, -19.4, 6], [1.6, -7.2, 3], [-3.4, -15.6, 3], [6.2, -14.6, 3], [-7.6, -16.8, 3], [-25.4, -18, 4], [22.4, -16.6, 4], [1.2, -36.4, 4], [-3.6, -46.8, 4]];
   /* pierres, champignons, cristaux, veines qui luisent */
   function decore(L) {
     const R = Hasard(4242), ob = [], deco = L.deco = [], lum = L.lum = [], loin = (P, x, z, d) => P.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > d * d), au = () => { const q = L.cases[(R() * L.cases.length) | 0]; return [L.x0 + (q % L.w) * PAS, L.z0 + ((q / L.w) | 0) * PAS]; };
@@ -110,6 +111,8 @@ const Carte = (() => {
     // réserves de cailloux à ramasser
     L.tas = []; for (let i = 0; i < 4000 && L.tas.length < 46; i++) { const [x, z] = au(), d = L.d(x, z); if (d < .5 || d > 1.9 || z > -9 || !loin(L.tas, x, z, 8.5) || L.dm(x, z) > 2.6) continue; L.tas.push({ x, z, n: 0 }); }
     L.obstacles(ob);
+    /* au début, il n'y en avait pas assez (2.7) : d'autres près de l'entrée, et six de plus, cachés derrière la colonne tombée. À la fin de la liste : les parties déjà commencées gardent leurs tas */
+    for (const [x, z, q] of PRES) L.tas.push({ x, z, n: 0, q });
   }
 
   /* ---------- la surface ---------- */

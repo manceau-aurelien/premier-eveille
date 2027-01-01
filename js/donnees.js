@@ -53,6 +53,7 @@ const BATIMENTS = {
 const ORDRE_BAT = ['auberge', 'infirmerie', 'maison', 'armurerie', 'entrainement', 'forge'];
 /* à table : G pour les prix ; les effets sont adaptés (~) */
 const PLATS = {   /* bon : forces en plus (%) ; dur : jusqu'au combientième matin ; emp : prix à emporter (2.5, « ~ ») */
+  ecuelle: { n: 'La Soupe claire', prix: 1, niv: 9, pv: 12, bon: 0, dur: 1, emp: 1, dit: 'Celle de la Cabane. Elle calme la faim, et c’est tout.', o: 'bol' },   /* seulement à la table d'une Cabane (2.7) */
   soupe: { n: 'La Soupe', prix: 1, niv: 1, pv: 20, bon: 5, dur: 1, emp: 3, dit: 'Plus consistante que celle de la Cabane, mais sans saveur.', o: 'bol' },
   complet: { n: 'Le Repas complet', prix: 2, niv: 2, pv: 40, bon: 10, dur: 2, emp: 12, dit: 'Il tient au corps : demain matin, pas de faim.', o: 'assiette' },
   alcool: { n: 'Une chope', prix: 1, niv: 2, pv: 0, dit: 'Les langues se délient. La main, elle, tremble un moment.', o: 'chope' },
@@ -63,6 +64,8 @@ const QUALITE = [{ n: '', k: 1 }, { n: '', k: 1 }, { n: ' d’acier', k: 1.4, pr
 const ARMURES = { cuir: { n: 'Cuir durci', prix: 80, red: .8, vit: 1, niv: 1, dit: 'Souple. Un coup sur cinq s’y perd.', o: 'cuir' }, fer: { n: 'Armure de fer', prix: 300, red: .62, vit: .96, niv: 1, dit: 'Les crocs glissent dessus. Les jambes le sentent un peu.', o: 'plates' }, plates: { n: 'Plates d’acier', prix: 900, red: .48, vit: .92, niv: 2, dit: 'Plus de la moitié de la douleur reste dehors.', o: 'plates' } };
 const AME = 10000;                                                                 // G : 10 000, puis le double à chaque mort
 const PRIX = { repas: 1, onguent: 2, potion: 20, superieure: 60, cabane2: 50 };                    // G ; Cabane niveau 2 : roman, jour 10
+/* le sac à dos (2.7, demande d'Aurélien) : une fois pour toutes, à la table d'une Cabane. Ce qu'on porte en plus */
+const DOS = { prix: 15, repas: 4, pierres: 12, onguents: 2, potions: 2, superieures: 1 };
 const SOIN = { repas: 12, onguent: 26, potion: 40, superieure: 90, maxOnguents: 4, maxPotions: 4, accoutume: 75 };
 const quotaDu = c => 100 * 10 ** (c - 1);                                          // G : × 10 à chaque cycle réussi
 /* ---------- l'Armurerie, étage 3 en vue (version 1.9, demande d'Aurélien du 27/12/2026 ; noms, prix et textes « ~ », à valider) ----------

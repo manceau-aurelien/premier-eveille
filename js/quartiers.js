@@ -164,7 +164,7 @@ const Quartiers = (() => {
   /* des points réguliers le long d'un contour, à partir de l'un de ses sommets */
   const fil = (l, i0, s, pas) => { const R = [l[i0].slice()], N = l.length; let [x, z] = l[i0], i = i0, r_ = pas; for (let n = 0; n < N; n++) { i = (i + s + N) % N; const q = l[i]; let d = Math.hypot(q[0] - x, q[1] - z); while (d >= r_) { x += (q[0] - x) / d * r_; z += (q[1] - z) / d * r_; R.push([x, z]); d -= r_; r_ = pas; } r_ -= d; [x, z] = q; } return R; };
   /* des planches ? Les Loups vite, la Lance quand ça chauffe, la Ruche jamais. Une trêve les fait tomber */
-  function mure(c) { if (c === 'ruche' || Clans.loi('treve')) return false; const o = T().c[c], k = o && o.mu ? .6 : 1, te = Clans.tension(); return c === 'loups' ? rancune(c) > 11 * k || te > 22 * k : c === 'lance' ? rancune(c) > 40 * k || te > 44 * k : te > 55 * k; }
+  function mure(c) { if (Guerre.mure(c)) return true; if (c === 'ruche' || Clans.loi('treve')) return false; const o = T().c[c], k = o && o.mu ? .6 : 1, te = Clans.tension(); return c === 'loups' ? rancune(c) > 11 * k || te > 22 * k : c === 'lance' ? rancune(c) > 40 * k || te > 44 * k : te > 55 * k; }
   function trace() {
     const coins = Vivre.coins(), F = champs(), L = M.lieux.surface, t = T(), libre = (x, z, d) => L.dm(x, z) > 1 && !S.bat.some(b => { const [a, e] = Carte.EMPRISE[b.t]; return Math.abs(b.x - x) < a + d && Math.abs(b.z - z) < e + d || Math.abs(b.x - x) < 1.7 && z > b.z && z - b.z < e + 4.2; }) && feux().every(f => Math.hypot(f.x - x, f.z - z) > 4) && coins.every(q => Math.abs(q.x - x) > 2 + d || Math.abs(q.z - z) > 1.4 + d) && Math.hypot(x, z) > 5.5 && !(Math.abs(x) < 3 && z < 0);
     for (const c in t.c) {

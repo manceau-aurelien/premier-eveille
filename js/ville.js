@@ -52,7 +52,7 @@ const Ville = (() => {
   /* ---------- soigner : la réserve commune, la potion supérieure, les âmes ---------- */
   const stock = () => S.stock || (S.stock = { onguent: 0, potion: 0 }), LIMITE = { onguent: 12, potion: 8 };
   function depose(k) { const j = S.j, c = k === 'potion' ? 'potions' : 'onguents', s = stock(); if (!j[c] || s[k] >= LIMITE[k]) return false; j[c]--; s[k]++; dit('depose', { k }); return true; }
-  function puise(k) { const j = S.j, c = k === 'potion' ? 'potions' : 'onguents', s = stock(), m = k === 'potion' ? SOIN.maxPotions : SOIN.maxOnguents; if (!s[k] || j[c] >= m) return false; s[k]--; j[c]++; dit('achat', { k }); return true; }
+  function puise(k) { const j = S.j, c = k === 'potion' ? 'potions' : 'onguents', s = stock(), m = Forme.max(S.j, c); if (!s[k] || j[c] >= m) return false; s[k]--; j[c]++; dit('achat', { k }); return true; }
   function lave() { const j = S.j; j.saigne = 0; if (j.propre === S.jour) return false; j.propre = S.jour; j.soins = []; dit('lave'); return true; }
   const prixAme = k => AME * 2 ** (k === 'elias' ? S.j.ames || 0 : (Camp.de(k) || {}).ames || 0), rappel = k => (S.rappel || {})[k] || 0;
   function verseAme(k, n, qui) { S.rappel = S.rappel || {}; n = Math.min(n, prixAme(k) - rappel(k)); if (n <= 0 || niv('infirmerie') < 3) return 0; S.rappel[k] = rappel(k) + n; if (k !== 'elias' && S.rappel[k] >= prixAme(k)) { S.rappel[k] = 0; Camp.ranime(k); } return n; }

@@ -3,7 +3,7 @@
 const Touches = (() => {
   const G = {
     'Marcher': [['haut', 'Vers le haut', 'KeyW', 'Z'], ['bas', 'Vers le bas', 'KeyS', 'S'], ['gauche', 'Vers la gauche', 'KeyA', 'Q'], ['droite', 'Vers la droite', 'KeyD', 'D'], ['marche', 'Aller vers le pointeur (maintenir)', 'KeyR', 'R'], ['doux', 'À pas feutrés, sans bruit (maintenir)', 'ShiftLeft', 'Maj']],
-    'Se battre': [['att', 'Frapper vers le pointeur (maintenir)', 'Mouse0', 'Clic gauche'], ['esq', 'Esquiver', 'Space', 'Espace'], ['jet', 'Lancer une pierre ou un couteau', 'KeyQ', 'A'], ['comp', 'Compétence unique (le pouvoir)', 'Mouse2', 'Clic droit'], ['soin', 'Se soigner (onguent, puis potion)', 'KeyF', 'F'], ['repas', 'Manger un repas du sac', 'KeyT', 'T'], ['arme', 'Arme suivante', 'KeyC', 'C'], ['lame', 'Changer ce qu’on lance', 'KeyG', 'G']],
+    'Se battre': [['att', 'Frapper vers le pointeur (maintenir)', 'Mouse0', 'Clic gauche'], ['esq', 'Esquiver', 'Space', 'Espace'], ['jet', 'Lancer une pierre ou un couteau', 'KeyQ', 'A'], ['comp', 'Compétence unique (le pouvoir)', 'Mouse2', 'Clic droit'], ['soin', 'Se soigner (onguent, puis potion)', 'KeyF', 'F'], ['repas', 'Manger un repas du sac', 'KeyT', 'T'], ['sac', 'Ouvrir son sac', 'KeyI', 'I'], ['arme', 'Arme suivante', 'KeyC', 'C'], ['lame', 'Changer ce qu’on lance', 'KeyG', 'G']],
     'Commander ses compagnons': [['acheve', 'Achève (visez une bête pour la désigner)', 'KeyX', 'X'], ['couvre', 'Couvre-moi', 'KeyV', 'V'], ['recule', 'Recule', 'KeyB', 'B']],
     'Le reste': [['act', 'Toucher, ramasser, parler', 'KeyE', 'E'], ['etat', 'Voir son état et la carte (maintenir)', 'Tab', 'Tab'], ['guide', 'Lire le guide', 'KeyH', 'H']],
   };
