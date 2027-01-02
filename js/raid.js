@@ -21,7 +21,7 @@ const MOTS_RAID = {
 };
 
 const Raid = (() => {
-  const de = k => Camp.de(k), r = g => Camp.r(g), car = g => Camp.car(g), hasard = Math.random, cl = c => S.clans && S.clans.L ? S.clans.L[c] : null, voix = k => MOTS_RAID[VOIX_[k]] || MOTS_RAID.sage, REGLE = { coh: 52, min: 3, max: 10, repos: 3, tard: .62 };
+  const de = k => Camp.de(k), r = g => Camp.r(g), car = g => Camp.car(g), hasard = Math.random, cl = c => S.clans && S.clans.L ? S.clans.L[c] : null, voix = k => MOTS_RAID[VOIX_[k]] || MOTS_RAID.sage, REGLE = { coh: 52, min: 3, max: 10, repos: 3, tard: .62, soir: .92 };
   /* le raid du jour de ce clan ; et celui dont g fait partie, une fois parti */
   const fiche = c => S.clans && S.clans.raid && S.clans.raid[c], pose = (c, q) => { const R = S.clans.raid = S.clans.raid || {}; if (q) R[c] = q; else delete R[c]; return q; }, raid = c => { const q = cl(c) && fiche(c); return q && q.j === S.jour && q.et !== 'fini' ? q : null; };
   const sien = g => { if (!g || !g.clan) return null; const q = raid(g.clan), m = q && q.et === 'part' && q.G[g.k]; return m && m.o && !m.s ? q : null; }, role = g => { const q = sien(g); return q ? q.G[g.k].r : ''; }, actif = g => g.lieu === 'etage3' && !!sien(g);
@@ -63,13 +63,16 @@ const Raid = (() => {
   function annule(c) { const q = raid(c); if (!q || q.et !== 'appel') return null; for (const k of vont(q)) { const g = de(k), o = g && r(g).oc; if (o && o.k === 'rassemble') Clans.outils.fin(g, 6); } pose(c); return {}; }
 
   /* ---------- le départ ---------- */
-  function part(c) {
-    const q = raid(c), o = cl(c), T = meneur(c), par = parDe(c); if (!q || q.et !== 'appel' || lieuT(c) !== 'surface' || S.h > REGLE.tard + .08 || M.cons || S.mo.some(m => m.surf)) return null; const L = []; for (const k of vont(q)) { const g = de(k); if (!g || !g.vivant || g.lieu !== 'surface' || g.blesse || g.terre > 0 || g.clan !== c) { q.G[k].o = 0; q.G[k].m = g && g.blesse ? 'blesse' : 'loin'; } else L.push(g); } if (L.length < REGLE.min) return { non: 1, n: L.length };
-    q.et = 'part'; q.n = L.length; q.b0 = S.os ? S.os.bo.pv : 0; q.t = q.bas = q.v = 0; o.raidJ = S.jour; for (const g of Camp.suite(par)) if (!L.includes(g)) Camp.separe(g); let repas = 0;
+  function part(c, auto = 0) {
+    const q = raid(c), o = cl(c), T = meneur(c), par = parDe(c); if (!q || q.et !== 'appel' || lieuT(c) !== 'surface' || S.h > REGLE.soir || M.cons || S.mo.some(m => m.surf)) return null; const L = []; for (const k of vont(q)) { const g = de(k); if (!g || !g.vivant || g.lieu !== 'surface' || g.blesse || g.terre > 0 || g.clan !== c) { q.G[k].o = 0; q.G[k].m = g && g.blesse ? 'blesse' : 'loin'; } else L.push(g); } if (L.length < REGLE.min) return { non: 1, n: L.length };
+    q.et = 'part'; q.n = L.length; q.b0 = S.os ? S.os.bo.pv : 0; q.t = q.bas = q.v = 0; o.raidJ = S.jour; if (!auto) for (const g of Camp.suite(par)) if (!L.includes(g)) Camp.separe(g); let repas = 0;
     /* on ne part pas le ventre vide : d'abord le garde-manger de la Halle, puis ce que chacun porte */
     const ou = 'halle_' + c, G = Ville.niv(ou) ? Forme.garde(ou) : null; for (const g of L) { degage(g); g.dort = 0; if (r(g).oc) Clans.outils.fin(g, 0); Camp.rejoint(g, par, 1); const k = G && [...Forme.SORTES].reverse().find(k => G[k]); if (k && (g.faim || PLATS[k].bon > Forme.repas(g))) { G[k]--; Forme.nourrit(g, k); repas++; } else Forme.grignote(g, .9); r(g).souffle = 0; }
-    q.re = repas; Camp.note('raid', L[0].k, c, L.length); dit('raid', { q: 'part', c, k: Union.tete(c), n: L.length, r: repas }); return { n: L.length, t: repas };
+    q.re = repas; Camp.note('raid', L[0].k, c, L.length); dit('raid', { q: 'part', c, k: Union.tete(c), n: L.length, r: repas, a: auto }); return { n: L.length, t: repas };
   }
+
+  /* qui mène quitte le camp alors que les siens attendent, sans avoir dit « On descend » : ils le suivent quand même. Avant, seuls ses trois compagnons passaient (retour d'Aurélien, 02/01/2027). Appelé avant chaque descente, pour Elias comme pour l'ami */
+  const emporte = par => { const c = clanDe(par), q = raid(c); return q && q.et === 'appel' ? part(c, 1) : null; };
 
   /* ---------- en route : deux par deux, dans les pas de qui mène ---------- */
   const TR = {}; function trace(par, j) { const T = TR[par] = TR[par] || []; if (T.lieu !== S.lieu) { T.length = 0; T.lieu = S.lieu; } const u = T[T.length - 1]; if (!u || Math.hypot(u[0] - j.x, u[1] - j.z) > .7) { if (u && Math.hypot(u[0] - j.x, u[1] - j.z) > 5) T.length = 0; T.push([j.x, j.z]); if (T.length > 34) T.shift(); } return T; }
@@ -151,5 +154,5 @@ const Raid = (() => {
       const R = q.res && typeof q.res === 'object' ? Object.fromEntries(['d', 't', 'p', 'v', 'n'].map(k => [k, num(q.res[k]) ? q.res[k] : 0])) : undefined; c0.raid[c] = { j: q.j, et: q.et, G, b0: num(q.b0) ? q.b0 : 0, n: num(q.n) ? q.n : 0, t: num(q.t) ? q.t : 0, bas: q.bas ? 1 : 0, v: q.v ? 1 : 0, ...(num(q.re) ? { re: q.re } : {}), ...(R ? { res: R } : {}) }; }
   }
   const reprend = () => { for (const k in TR) delete TR[k]; for (const c in ret) delete ret[c]; vuT = -1; vuB = null; motT = -9; };
-  return { REGLE, fiche, de: raid, sien, role, actif, nombre, apte, repartit, bloque, reponse, appelle, annule, part, change, marche, vit, attrait, force, garde, chute, releve: releveR, pas, soir, fini, promet, regle, sain, reprend, vont };
+  return { REGLE, fiche, de: raid, sien, role, actif, nombre, apte, repartit, bloque, reponse, appelle, annule, part, emporte, change, marche, vit, attrait, force, garde, chute, releve: releveR, pas, soir, fini, promet, regle, sain, reprend, vont };
 })();

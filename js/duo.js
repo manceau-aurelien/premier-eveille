@@ -5,7 +5,7 @@
    Qui décide quoi : l'invité, de sa place, de sa vie et de ses coups ; l'hôte, de tout le reste. Un coup de bête part donc chez l'invité, qui l'encaisse ou l'esquive selon ce qu'il voit.
    Rien n'est dessiné ni envoyé ici : salon.js branche Duo.sort sur le réseau, outils/essai-duo.js branche deux moteurs l'un sur l'autre. */
 const Duo = (() => {
-  const V = '2.7.1', TAUX = 1 / 15, ENVOI = 1 / 20, E = { role: '', qui: '', sort: null, vie: 0, dps: 0, fige: () => JSON.stringify(S), lit: t => JSON.parse(t), pret: null, fin: null };
+  const V = '2.7.2', TAUX = 1 / 15, ENVOI = 1 / 20, E = { role: '', qui: '', sort: null, vie: 0, dps: 0, fige: () => JSON.stringify(S), lit: t => JSON.parse(t), pret: null, fin: null };
   const nb = (v, a = -1e5, b = 1e5) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : 0, r2 = v => Math.round(v * 100) / 100, mot = v => typeof v === 'string' && /^\w{0,40}$/.test(v) ? v : '', dis = m => { if (E.sort) E.sort(m); };
   let H = null, G = null;   // H : ce que sait l'hôte de son invité ; G : ce que l'invité a reçu
 
@@ -110,7 +110,7 @@ const Duo = (() => {
   /* ceux qui le suivent passent avec lui, comme ceux d'Elias (Camp.suit) */
   function emmene(g) { Camp.suite(g.k).forEach((h, i) => { if (h.terre > 0) return; Camp.quitte(h); const q = Camp.r(h); [h.x, h.z] = Camp.couronne(i, g.x, g.z, g.lieu); h.lieu = g.lieu; h.etat = g.lieu !== 'surface' ? 'chasse' : 'camp'; q.ch = null; q.cible = 0; sort_(h); }); }
   function va(g, l) {
-    const F = Object.hasOwn(PASSE, g.lieu) && Object.hasOwn(PASSE[g.lieu], l) ? PASSE[g.lieu][l] : null, p = F && !(g.terre > 0) && F(g); if (!p) { dis({ t: NON, l }); return false; } const l0 = g.lieu; Camp.quitte(g); [g.x, g.z, g.a] = p; g.lieu = l; g.etat = l === 'surface' ? 'camp' : 'chasse'; Object.assign(Camp.r(g), { ch: null, cible: 0 });
+    const F = Object.hasOwn(PASSE, g.lieu) && Object.hasOwn(PASSE[g.lieu], l) ? PASSE[g.lieu][l] : null, p = F && !(g.terre > 0) && F(g); if (!p) { dis({ t: NON, l }); return false; } const l0 = g.lieu; if (l0 === 'surface' && l !== 'surface') { const u = Raid.emporte(g.k); E.raid = u && !u.non ? { t: 'raid', q: 'part', k: g.k, n: u.n, r: u.t, a: 1 } : null; } Camp.quitte(g); [g.x, g.z, g.a] = p; g.lieu = l; g.etat = l === 'surface' ? 'camp' : 'chasse'; Object.assign(Camp.r(g), { ch: null, cible: 0 });
     for (let i = 0; i < 12 && M.lieux[l].d(g.x, g.z) < .4; i++) { const [x, z] = M.lieux[l].grad(g.x, g.z); g.x += x * .2; g.z += z * .2; } if (l !== 'surface' && l0 === 'surface') g.sorties = (g.sorties || 0) + 1; if (l === 'etage2') g.on = 0; emmene(g); dit('amiVa', { k: g.k, l, x: g.x, z: g.z, la: l === (M.ail ? M.ail.lieu : S.lieu) ? 1 : 0 }); passage(); return true;
   }
 
@@ -148,7 +148,7 @@ const Duo = (() => {
   function verse_(e) { const q = traduit(e); if (!q) return; if (q.t === 'nouv') { H.ev.push({ t: 'nouv', e: q.e.map(v => typeof v === 'number' ? r2(v) : mot(v)) }); return; } const o = {}; for (const c in q) { const v = q[c]; if (typeof v === 'number' && Number.isFinite(v)) o[c] = r2(v); else if (typeof v === 'string') o[c] = v; else if (typeof v === 'boolean') o[c] = v ? 1 : 0; } H.ev.push(o); }
 
   /* ---------- quinze fois par seconde, ce qui l'entoure ---------- */
-  function envoieEtat() { const g = lui(), r = H.etat; H = Object.assign(neuf(H.n), { na: H.na, ne: H.ne, la: H.la, page: H.page, veut: H.veut, cy: S.os ? S.os.cy : undefined }); H.ids = new Set(S.mo.map(m => m.id)); H.bat = plan(); dis({ t: 'etat', n: H.n, k: E.qui, r, l: g.lieu, x: r2(g.x), z: r2(g.z), a: r2(g.a || 0), s: E.fige() }); }
+  function envoieEtat() { const g = lui(), r = H.etat; H = Object.assign(neuf(H.n), { na: H.na, ne: H.ne, la: H.la, page: H.page, veut: H.veut, cy: S.os ? S.os.cy : undefined }); H.ids = new Set(S.mo.map(m => m.id)); H.bat = plan(); if (E.raid) { H.ev.push(E.raid); E.raid = null; /* ce qui se dit pendant un passage ne lui parvient pas : on le lui redit à l'arrivée */ } dis({ t: 'etat', n: H.n, k: E.qui, r, l: g.lieu, x: r2(g.x), z: r2(g.z), a: r2(g.a || 0), s: E.fige() }); }
   const plan = () => S.bat.map(b => [b.t, r2(b.x), r2(b.z), b.niv, b.por ? 1 : 0].join()).join(';');
   function hote(dt) {
     if (E.role !== 'hote' || !E.qui) return; const g = lui(); if (!g) return; if (H.etat) { envoieEtat(); return; } H.t += dt; H.tl += dt; if (H.t < TAUX) return; const A = loin() ? { ...B, l: g.lieu } : { lent: 1, actifs: M.actifs || 0, proj: M.proj, l: S.lieu }; H.t = Math.min(H.t - TAUX, TAUX); const lent = H.tl > 1; if (lent) H.tl = 0;
